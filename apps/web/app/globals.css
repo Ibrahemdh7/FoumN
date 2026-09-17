@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@import "@foumn/ui/styles/tokens.css";
+
+/*
+ * App-level base tweaks only — the token/theme source of truth lives in
+ * @foumn/ui/src/styles/tokens.css (imported above). Do not redeclare
+ * --fn-* variables here; edit the shared file so host/partner/worker/ops
+ * and apps/landing never drift (see CONTRACT.md "Brand + design tokens").
+ */
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  /*
+   * Worker app runs on gloved hands / poor connectivity (spec: "أهداف لمس
+   * كبيرة: 48px حداً أدنى"). Bump the default tap highlight off — StatusBadge/
+   * ChecklistItem/IssueButton already carry their own focus + pressed states.
+   */
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}

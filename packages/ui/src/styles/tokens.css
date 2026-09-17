@@ -1,0 +1,252 @@
+/**
+ * FoumN design tokens — single source of truth for colour, type and
+ * touch-target primitives, as CSS custom properties.
+ *
+ * Source: CONTRACT.md "Brand + design tokens" + FOUMN-SPEC.txt §08
+ * "نظام التصميم المختصر" / "مبادئ التصميم". Mirrors the JS values in
+ * `@foumn/config` (`tailwind-preset.ts`) — keep both in sync by hand,
+ * there is no shared codegen yet (TODO(M2)).
+ *
+ * Consumers (apps/web, apps/landing) import this once in their global
+ * CSS, after `@import "tailwindcss";`:
+ *
+ *   @import "tailwindcss";
+ *   @import "@foumn/ui/styles/tokens.css";
+ *
+ * Dark mode: FoumN has no manual theme toggle in the MVP, so dark mode
+ * follows the OS (`prefers-color-scheme`). The `:root[data-theme="dark"]`
+ * block is included so a future manual toggle (and Storybook/tests) can
+ * force a theme by setting `data-theme` on `<html>`, and
+ * `:root:not([data-theme="light"])` keeps the `prefers-color-scheme`
+ * block from firing once a `data-theme="light"` override is present.
+ */
+
+:root {
+  /* Brand accent — turquoise. Primary brand colour + primary actions only. */
+  --fn-accent: #0b7a85;
+  --fn-accent-ink: #ffffff;
+  --fn-accent-soft: #d7eef0;
+  --fn-accent-text: #0a6570;
+
+  /* Kit / consumables — amber. Reserved for the FoumN kit, never status. */
+  --fn-kit: #b7811c;
+  --fn-kit-soft: #f6ebd2;
+  --fn-kit-text: #8a5f0e;
+
+  /* Ink + surfaces */
+  --fn-ink: #13252a;
+  --fn-muted: #566b70;
+  --fn-bg: #f5f8f8;
+  --fn-surface: #ffffff;
+  --fn-surface-2: #eaf1f1;
+  --fn-line: #d3ddde;
+  --fn-line-strong: #b9c7c9;
+
+  /*
+   * Task status colours — one system across host / partner / worker /
+   * ops. Colour is never the only signal (spec: "الحالة تُقرأ بالشكل
+   * قبل النص" — every status also carries a text label + icon, see
+   * StatusBadge).
+   */
+  --fn-status-scheduled: #566b70; /* مجدولة — grey */
+  --fn-status-active: #0b7a85; /* في الطريق / جارية — turquoise */
+  --fn-status-done: #2b8a57; /* مكتملة — green */
+  --fn-status-needs-attention: #b9831b; /* تحتاج تدخل — amber */
+  --fn-status-failed: #b9463a; /* متعثرة — red */
+
+  /* Soft/text pairs per status, for badge backgrounds — derived from the
+     base status colours above (not individually listed in CONTRACT.md);
+     tuned to keep body text at WCAG AA on --fn-surface. */
+  --fn-status-scheduled-soft: #e7ebec;
+  --fn-status-scheduled-text: #3d4d51;
+  --fn-status-active-soft: #d7eef0;
+  --fn-status-active-text: #0a6570;
+  --fn-status-done-soft: #ddf0e6;
+  --fn-status-done-text: #1f6b42;
+  --fn-status-needs-attention-soft: #f6ebd2;
+  --fn-status-needs-attention-text: #8a5f0e;
+  --fn-status-failed-soft: #f7dfdb;
+  --fn-status-failed-text: #8f3527;
+
+  /* Touch targets — worker app minimum, per CONTRACT.md / spec §08. */
+  --fn-touch: 48px;
+
+  /*
+   * Font stacks. The actual font files are loaded by each app via
+   * `next/font` (which defines these CSS variables); this file only
+   * names the fallback chains so every consumer of @foumn/ui agrees on
+   * the same `font-*` tokens. Ordering matches FOUMN-SPEC.txt §08:
+   * IBM Plex Sans Arabic for UI (ar + latin), Readex Pro for
+   * display/headings, Noto Naskh Arabic for Urdu (naskh, NOT nastaliq —
+   * nastaliq clips in small rows), IBM Plex Mono for code/numbers.
+   */
+  --fn-font-sans:
+    var(--font-ibm-plex-sans-arabic), "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --fn-font-display:
+    var(--font-readex-pro), "Readex Pro", var(--font-ibm-plex-sans-arabic),
+    "IBM Plex Sans Arabic", sans-serif;
+  --fn-font-naskh: var(--font-noto-naskh-arabic), "Noto Naskh Arabic", serif;
+  --fn-font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* OS-level dark mode (no explicit data-theme override present). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fn-bg: #0e181b;
+    --fn-surface: #142226;
+    --fn-ink: #e7eef0;
+    --fn-accent: #45c2cb;
+
+    /* Not individually pinned in CONTRACT.md — derived to preserve AA
+       contrast against the dark surfaces above; adjust when Google
+       Stitch delivers exact dark-mode values (see design/README). */
+    --fn-accent-ink: #08181a;
+    --fn-accent-soft: #163338;
+    --fn-accent-text: #8fdce2;
+
+    --fn-kit: #d9a13f;
+    --fn-kit-soft: #3a2d14;
+    --fn-kit-text: #f0c876;
+
+    --fn-muted: #93a6aa;
+    --fn-surface-2: #1a2b2f;
+    --fn-line: #23393e;
+    --fn-line-strong: #2f4a50;
+
+    --fn-status-scheduled: #93a6aa;
+    --fn-status-scheduled-soft: #22343a;
+    --fn-status-scheduled-text: #cdd9db;
+    --fn-status-active: #45c2cb;
+    --fn-status-active-soft: #163338;
+    --fn-status-active-text: #8fdce2;
+    --fn-status-done: #4fb37c;
+    --fn-status-done-soft: #143224;
+    --fn-status-done-text: #8fdcb0;
+    --fn-status-needs-attention: #d9a13f;
+    --fn-status-needs-attention-soft: #3a2d14;
+    --fn-status-needs-attention-text: #f0c876;
+    --fn-status-failed: #e0776a;
+    --fn-status-failed-soft: #3a1e19;
+    --fn-status-failed-text: #f3ada2;
+  }
+}
+
+/* Explicit theme override (manual toggle / Storybook / tests). */
+:root[data-theme="dark"] {
+  --fn-bg: #0e181b;
+  --fn-surface: #142226;
+  --fn-ink: #e7eef0;
+  --fn-accent: #45c2cb;
+
+  --fn-accent-ink: #08181a;
+  --fn-accent-soft: #163338;
+  --fn-accent-text: #8fdce2;
+
+  --fn-kit: #d9a13f;
+  --fn-kit-soft: #3a2d14;
+  --fn-kit-text: #f0c876;
+
+  --fn-muted: #93a6aa;
+  --fn-surface-2: #1a2b2f;
+  --fn-line: #23393e;
+  --fn-line-strong: #2f4a50;
+
+  --fn-status-scheduled: #93a6aa;
+  --fn-status-scheduled-soft: #22343a;
+  --fn-status-scheduled-text: #cdd9db;
+  --fn-status-active: #45c2cb;
+  --fn-status-active-soft: #163338;
+  --fn-status-active-text: #8fdce2;
+  --fn-status-done: #4fb37c;
+  --fn-status-done-soft: #143224;
+  --fn-status-done-text: #8fdcb0;
+  --fn-status-needs-attention: #d9a13f;
+  --fn-status-needs-attention-soft: #3a2d14;
+  --fn-status-needs-attention-text: #f0c876;
+  --fn-status-failed: #e0776a;
+  --fn-status-failed-soft: #3a1e19;
+  --fn-status-failed-text: #f3ada2;
+}
+
+/*
+ * Tailwind v4 is CSS-first: `@theme inline` maps our runtime CSS
+ * variables (which already change under the dark-mode blocks above)
+ * onto Tailwind's `--color-*` / `--font-*` namespaces, so utilities like
+ * `bg-surface`, `text-ink`, `border-line`, `bg-accent`, `text-accent-ink`
+ * and `font-display` are generated and stay theme-reactive without a
+ * `dark:` variant on every class. `inline` (not a plain value) is
+ * required here — it makes Tailwind reference the custom property at
+ * runtime instead of inlining today's value, which is the only way this
+ * keeps working once `prefers-color-scheme` / `data-theme` flips.
+ */
+@theme inline {
+  --color-accent: var(--fn-accent);
+  --color-accent-ink: var(--fn-accent-ink);
+  --color-accent-soft: var(--fn-accent-soft);
+  --color-accent-text: var(--fn-accent-text);
+
+  --color-kit: var(--fn-kit);
+  --color-kit-soft: var(--fn-kit-soft);
+  --color-kit-text: var(--fn-kit-text);
+
+  --color-ink: var(--fn-ink);
+  --color-muted: var(--fn-muted);
+  --color-bg: var(--fn-bg);
+  --color-surface: var(--fn-surface);
+  --color-surface-2: var(--fn-surface-2);
+  --color-line: var(--fn-line);
+  --color-line-strong: var(--fn-line-strong);
+
+  --color-status-scheduled: var(--fn-status-scheduled);
+  --color-status-scheduled-soft: var(--fn-status-scheduled-soft);
+  --color-status-scheduled-text: var(--fn-status-scheduled-text);
+  --color-status-active: var(--fn-status-active);
+  --color-status-active-soft: var(--fn-status-active-soft);
+  --color-status-active-text: var(--fn-status-active-text);
+  --color-status-done: var(--fn-status-done);
+  --color-status-done-soft: var(--fn-status-done-soft);
+  --color-status-done-text: var(--fn-status-done-text);
+  --color-status-needs-attention: var(--fn-status-needs-attention);
+  --color-status-needs-attention-soft: var(--fn-status-needs-attention-soft);
+  --color-status-needs-attention-text: var(--fn-status-needs-attention-text);
+  --color-status-failed: var(--fn-status-failed);
+  --color-status-failed-soft: var(--fn-status-failed-soft);
+  --color-status-failed-text: var(--fn-status-failed-text);
+
+  --font-sans: var(--fn-font-sans);
+  --font-display: var(--fn-font-display);
+  --font-naskh: var(--fn-font-naskh);
+  --font-mono: var(--fn-font-mono);
+
+  --spacing-touch: var(--fn-touch);
+}
+
+/*
+ * Base layer: RTL default, Arabic-first. Apps set `<html dir="rtl"
+ * lang="ar">`; this just wires the body colours/typography to the
+ * tokens above and respects prefers-reduced-motion globally, per spec
+ * §08 ("الحركة: انتقالات حالة فقط... واحترام prefers-reduced-motion").
+ */
+@layer base {
+  body {
+    background-color: var(--fn-bg);
+    color: var(--fn-ink);
+    font-family: var(--fn-font-sans);
+  }
+
+  :lang(ur) {
+    font-family: var(--fn-font-naskh);
+    line-height: 1.9;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

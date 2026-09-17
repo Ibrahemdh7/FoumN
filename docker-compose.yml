@@ -1,0 +1,49 @@
+name: foumn
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: foumn-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: foumn
+      POSTGRES_USER: foumn
+      POSTGRES_PASSWORD: foumn
+      TZ: Asia/Riyadh
+    volumes:
+      - foumn_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foumn -d foumn"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Local S3-compatible object storage for dev (media: task photos, invoices).
+  # تخزين متوافق مع S3 للتطوير المحلي (الصور والفواتير).
+  # Console (UI): http://localhost:9001 — default login minioadmin/minioadmin.
+  # After first start, create the bucket named in S3_BUCKET (.env.example) —
+  # either via the console at :9001 or `mc mb local/foumn-media`.
+  minio:
+    image: minio/minio:latest
+    container_name: foumn-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - foumn_minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  foumn_db_data:
+  foumn_minio_data:

@@ -1,12 +1,26 @@
-node_modules/
-.next/
-.turbo/
-dist/
-coverage/
-playwright-report/
-.env
-.env.*
+# dependencies
+node_modules
+
+# build outputs
+.next
+.turbo
+dist
+
+# env files (keep the example)
+.env*
 !.env.example
+
+# testing / reports
+playwright-report
+coverage
+
+# misc local files
 *.local
+
+# editor / os
 .DS_Store
-.data/
+*.pem
+
+# logs
+npm-debug.log*
+pnpm-debug.log*

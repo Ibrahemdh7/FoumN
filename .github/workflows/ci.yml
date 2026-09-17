@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.33.0"
+
+jobs:
+  lint-typecheck-test:
+    name: Lint, Typecheck & Unit Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: foumn
+          POSTGRES_USER: foumn
+          POSTGRES_PASSWORD: foumn
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U foumn -d foumn"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://foumn:foumn@localhost:5432/foumn
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile=false
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Apply SQL schema (packages/db/sql) to the CI database
+        run: |
+          set -e
+          if [ -d packages/db/sql ] && [ -n "$(ls -A packages/db/sql/*.sql 2>/dev/null)" ]; then
+            for f in $(ls packages/db/sql/*.sql | sort); do
+              echo "Applying $f"
+              PGPASSWORD=foumn psql -h localhost -U foumn -d foumn -v ON_ERROR_STOP=1 -f "$f"
+            done
+          else
+            echo "No SQL files found in packages/db/sql yet, skipping."
+          fi
+
+      - name: Run pgTAP database tests
+        # TODO: the default postgres:17-alpine image does not ship the pgTAP
+        # extension, so this step is allowed to fail for now. Switch to an
+        # image with pgTAP preinstalled (or install it in a setup step) and
+        # drop continue-on-error once that lands.
+        continue-on-error: true
+        run: |
+          set -e
+          PGPASSWORD=foumn psql -h localhost -U foumn -d foumn -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pgtap;"
+          if [ -d packages/db/sql/tests ] && [ -n "$(ls -A packages/db/sql/tests/*.sql 2>/dev/null)" ]; then
+            for f in $(ls packages/db/sql/tests/*.sql | sort); do
+              echo "Running pgTAP test $f"
+              PGPASSWORD=foumn psql -h localhost -U foumn -d foumn -v ON_ERROR_STOP=1 -f "$f"
+            done
+          else
+            echo "No pgTAP test files found yet, skipping."
+          fi
+
+      - name: Unit tests (vitest)
+        run: pnpm test
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: lint-typecheck-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile=false
+
+      - name: Build
+        run: pnpm build

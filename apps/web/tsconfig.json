@@ -1,0 +1,32 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "noEmit": true,
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*", "./app/*"],
+      "@foumn/core": ["../../packages/core/src"],
+      "@foumn/core/*": ["../../packages/core/src/*"],
+      "@foumn/db": ["../../packages/db/src"],
+      "@foumn/db/*": ["../../packages/db/src/*"],
+      "@foumn/ui": ["../../packages/ui/src"],
+      "@foumn/ui/*": ["../../packages/ui/src/*"],
+      "@foumn/i18n": ["../../packages/i18n/src"],
+      "@foumn/i18n/*": ["../../packages/i18n/src/*"],
+      "@foumn/config": ["../../packages/config/src"],
+      "@foumn/config/*": ["../../packages/config/src/*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": ["node_modules", ".next", "playwright-report", "e2e"]
+}
