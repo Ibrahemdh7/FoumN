@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "allowJs": false,
+    "jsx": "preserve",
+    "baseUrl": ".",
+    "paths": {
+      "@foumn/core": ["../../packages/core/src"],
+      "@foumn/core/*": ["../../packages/core/src/*"],
+      "@foumn/db": ["../../packages/db/src"],
+      "@foumn/db/*": ["../../packages/db/src/*"],
+      "@foumn/ui": ["../../packages/ui/src"],
+      "@foumn/ui/*": ["../../packages/ui/src/*"],
+      "@foumn/i18n": ["../../packages/i18n/src"],
+      "@foumn/i18n/*": ["../../packages/i18n/src/*"],
+      "@foumn/config": ["../../packages/config/src"],
+      "@foumn/config/*": ["../../packages/config/src/*"]
+    }
+  }
+}
