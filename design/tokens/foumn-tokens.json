@@ -1,0 +1,123 @@
+{
+  "$schema": "FoumN design tokens — machine mirror. Prose source of truth is /DESIGN.md (repo root). CSS implementation is /packages/ui/src/styles/tokens.css — this file must match it value-for-value. Do not hand-edit divergently; if one changes, update both plus this file in the same PR.",
+  "meta": {
+    "name": "foumn-tokens",
+    "version": "0.1.0",
+    "sourceOfTruth": {
+      "prose": "/DESIGN.md",
+      "css": "/packages/ui/src/styles/tokens.css",
+      "js": "/packages/config/src/tailwind-preset.ts"
+    },
+    "note": "Colors, fonts and the worker touch target are pinned by CONTRACT.md ('Brand + design tokens') and FOUMN-SPEC.txt §08 ('نظام التصميم المختصر'). Spacing scale, radii and shadows are NOT pinned by either document — the values below are this design system's proposed defaults (4px grid, shadcn/ui-compatible radii), owned by whoever finalizes DESIGN.md. An agent implementing a screen must use these tokens either way — never invent new ones ad hoc."
+  },
+  "color": {
+    "light": {
+      "accent": "#0B7A85",
+      "accent-ink": "#FFFFFF",
+      "accent-soft": "#D7EEF0",
+      "accent-text": "#0A6570",
+      "kit": "#B7811C",
+      "kit-soft": "#F6EBD2",
+      "kit-text": "#8A5F0E",
+      "ink": "#13252A",
+      "muted": "#566B70",
+      "bg": "#F5F8F8",
+      "surface": "#FFFFFF",
+      "surface-2": "#EAF1F1",
+      "line": "#D3DDDE",
+      "line-strong": "#B9C7C9",
+      "status": {
+        "scheduled": { "base": "#566B70", "soft": "#E7EBEC", "text": "#3D4D51" },
+        "active": { "base": "#0B7A85", "soft": "#D7EEF0", "text": "#0A6570" },
+        "done": { "base": "#2B8A57", "soft": "#DDF0E6", "text": "#1F6B42" },
+        "needs-attention": { "base": "#B9831B", "soft": "#F6EBD2", "text": "#8A5F0E" },
+        "failed": { "base": "#B9463A", "soft": "#F7DFDB", "text": "#8F3527" }
+      }
+    },
+    "dark": {
+      "accent": "#45C2CB",
+      "accent-ink": "#08181A",
+      "accent-soft": "#163338",
+      "accent-text": "#8FDCE2",
+      "kit": "#D9A13F",
+      "kit-soft": "#3A2D14",
+      "kit-text": "#F0C876",
+      "ink": "#E7EEF0",
+      "muted": "#93A6AA",
+      "bg": "#0E181B",
+      "surface": "#142226",
+      "surface-2": "#1A2B2F",
+      "line": "#23393E",
+      "line-strong": "#2F4A50",
+      "status": {
+        "scheduled": { "base": "#93A6AA", "soft": "#22343A", "text": "#CDD9DB" },
+        "active": { "base": "#45C2CB", "soft": "#163338", "text": "#8FDCE2" },
+        "done": { "base": "#4FB37C", "soft": "#143224", "text": "#8FDCB0" },
+        "needs-attention": { "base": "#D9A13F", "soft": "#3A2D14", "text": "#F0C876" },
+        "failed": { "base": "#E0776A", "soft": "#3A1E19", "text": "#F3ADA2" }
+      }
+    },
+    "usageRules": [
+      "accent (turquoise) is the ONE brand colour and the only colour for primary actions/links across all four apps.",
+      "kit (amber) is reserved EXCLUSIVELY for the FoumN kit / consumables. Never use kit colour for a warning, a status, or decoration — status.needs-attention is a separate amber-adjacent token and must not be swapped for kit.",
+      "status colours are never the only signal — every status also renders as text (see design/handoff/CHECKLIST.md).",
+      "never hardcode a hex value in app code — reference the CSS custom property (--fn-*) or the @foumn/ui component that already wires it."
+    ]
+  },
+  "typography": {
+    "families": {
+      "sans": { "role": "UI text, Arabic + Latin", "stack": ["IBM Plex Sans Arabic", "system-ui", "sans-serif"], "cssVar": "--fn-font-sans" },
+      "display": { "role": "Headings / display", "stack": ["Readex Pro", "IBM Plex Sans Arabic", "sans-serif"], "cssVar": "--fn-font-display" },
+      "naskh": { "role": "Urdu (naskh, NOT nastaliq — nastaliq clips in small rows)", "stack": ["Noto Naskh Arabic", "serif"], "cssVar": "--fn-font-naskh", "lineHeight": 1.9 },
+      "mono": { "role": "Code / numbers", "stack": ["IBM Plex Mono", "ui-monospace", "monospace"], "cssVar": "--fn-font-mono" }
+    },
+    "scale": {
+      "note": "Not pinned by CONTRACT.md/spec — proposed type scale (px, 1.25 ratio-ish, rounded). Confirm against DESIGN.md before treating as final.",
+      "xs": 12,
+      "sm": 14,
+      "base": 16,
+      "lg": 18,
+      "xl": 20,
+      "2xl": 24,
+      "3xl": 30,
+      "4xl": 36
+    }
+  },
+  "spacing": {
+    "note": "4px grid, aligned with Tailwind v4 defaults (0.25rem steps). Not individually pinned in CONTRACT.md — this is the proposed FoumN scale; use these step names, never a raw px value, in Stitch-to-code handoff.",
+    "unit": 4,
+    "scale": {
+      "0": 0,
+      "1": 4,
+      "2": 8,
+      "3": 12,
+      "4": 16,
+      "5": 20,
+      "6": 24,
+      "8": 32,
+      "10": 40,
+      "12": 48,
+      "16": 64
+    },
+    "touch": { "value": 48, "cssVar": "--fn-touch", "note": "Minimum tap target, worker app only (PINNED — CONTRACT.md / spec §08)." }
+  },
+  "radii": {
+    "note": "Not pinned by CONTRACT.md/spec — proposed defaults, shadcn/ui-compatible.",
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "full": 9999
+  },
+  "shadows": {
+    "note": "Proposed defaults for light mode. In dark mode prefer a 1px border (--fn-line) over a visible shadow — dark surfaces don't read elevation well from shadow alone.",
+    "sm": "0 1px 2px rgba(19, 37, 42, 0.06)",
+    "md": "0 4px 12px rgba(19, 37, 42, 0.10)",
+    "lg": "0 12px 32px rgba(19, 37, 42, 0.16)"
+  },
+  "motion": {
+    "note": "State transitions only, no decorative animation. Always respect prefers-reduced-motion (see @layer base in tokens.css).",
+    "durationFast": "120ms",
+    "durationBase": "200ms",
+    "easing": "ease-out"
+  }
+}

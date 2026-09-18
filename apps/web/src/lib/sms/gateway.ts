@@ -1,5 +1,5 @@
 /**
- * SMS gateway abstraction for OTP delivery — better-auth's phone-number
+ * SMS gateway abstraction for OTP delivery — GoTrue's Send SMS Hook
  * plugin (see ../auth.ts) calls this, not a specific provider directly, so
  * swapping Unifonic <-> Msegat <-> dev console is a one-line change (spec:
  * "الرسائل لا تصل: بوابة SMS محلية باسم مرسل مسجّل").
@@ -8,7 +8,7 @@
 export interface SendOtpParams {
   /** E.164 phone number, e.g. "+966501234567". */
   toE164: string;
-  /** The OTP code better-auth generated. */
+  /** The OTP code GoTrue generated. */
   code: string;
 }
 

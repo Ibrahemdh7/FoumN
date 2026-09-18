@@ -1,27 +1,8 @@
 "use server";
 
-import { z } from "zod";
 import { requireRole } from "@/lib/require-role";
+import { propertySettingsSchema, type PropertySettingsInput } from "@/lib/schemas/property";
 
-/**
- * Zod mirror of `properties`' editable columns (packages/db/src/schema/property.ts).
- * Server-validated independently of the client form (never trust client
- * validation alone for a write path).
- */
-export const propertySettingsSchema = z.object({
-  propertyId: z.string().min(1),
-  checkoutTime: z.string().regex(/^\d{2}:\d{2}$/),
-  checkinTime: z.string().regex(/^\d{2}:\d{2}$/),
-  unitType: z.enum(["studio", "1br", "2br", "3br"]),
-  accessMode: z.enum(["reception", "lockbox", "smart_lock", "handover"]),
-  linenMode: z.enum(["host_stock", "partner_laundry", "none"]),
-  linenSetsOnSite: z.coerce.number().int().min(0).max(50),
-  kitTier: z.enum(["none", "basic", "extended"]),
-  primaryPartnerId: z.string().min(1),
-  backupPartnerId: z.string().optional(),
-});
-
-export type PropertySettingsInput = z.infer<typeof propertySettingsSchema>;
 export type UpdatePropertyResult = { ok: true } | { ok: false; error: string };
 
 /**
@@ -47,7 +28,7 @@ export async function updatePropertySettings(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "invalid" };
   }
 
-  void active; // scopes the write once persistence lands (TODO(M1) below)
+  void active; // scopes the write once persistence lands (TODO(M1) above)
 
   // TODO(M1): persist `parsed.data` — see doc comment above.
   return { ok: true };

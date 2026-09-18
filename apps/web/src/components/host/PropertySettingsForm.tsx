@@ -5,11 +5,8 @@ import { useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { Button } from "@foumn/ui";
 import type { DevProperty } from "@/lib/dev-data";
-import {
-  propertySettingsSchema,
-  updatePropertySettings,
-  type PropertySettingsInput,
-} from "@/lib/actions/property-actions";
+import { propertySettingsSchema, type PropertySettingsInput } from "@/lib/schemas/property";
+import { updatePropertySettings } from "@/lib/actions/property-actions";
 
 interface Section {
   titleKey: string;

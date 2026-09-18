@@ -24,8 +24,9 @@ const withSerwist = withSerwistInit({
 });
 
 const nextConfig: NextConfig = {
-  // A single Docker image runs `apps/web` per CONTRACT.md's "Estضافة" —
-  // standalone output keeps the image to just the traced server bundle.
+  // A single Docker image runs `apps/web` per CONTRACT.md's "الاستضافة"
+  // (hosting) section — standalone output keeps the image to just the
+  // traced server bundle.
   output: "standalone",
 
   // Internal FoumN packages are source-only (no build step, exports point
@@ -42,10 +43,11 @@ const nextConfig: NextConfig = {
   },
 
   images: {
-    // Task/report photos are served from short-lived signed S3 URLs
-    // (see src/lib/upload-queue.ts, app/api/uploads/sign) — no fixed
-    // remote host to allow-list at build time beyond the bucket's own
-    // endpoint, which is environment-specific (see .env.example S3_*).
+    // Task/report photos are served from short-lived signed Supabase
+    // Storage URLs (see src/lib/upload-queue.ts, app/api/uploads/sign) —
+    // no fixed remote host to allow-list at build time beyond the
+    // self-hosted Supabase instance's own domain, which is
+    // environment-specific (see .env.example SUPABASE_URL).
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
 };

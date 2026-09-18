@@ -1,4 +1,3 @@
-import "server-only";
 import type { KitTier, TaskStatus } from "@foumn/ui";
 
 /**
@@ -49,7 +48,8 @@ export interface DevHostToday {
   tasks: DevTaskSummary[];
 }
 
-export async function getHostToday(_orgId: string): Promise<DevHostToday> {
+export async function getHostToday(orgId: string): Promise<DevHostToday> {
+  void orgId;
   return {
     dateLabel: "الخميس 10 سبتمبر",
     propertiesCount: 4,
@@ -106,7 +106,8 @@ export interface DevProperty {
   nextTaskLabel: string;
 }
 
-export async function getHostProperties(_orgId: string): Promise<DevProperty[]> {
+export async function getHostProperties(orgId: string): Promise<DevProperty[]> {
+  void orgId;
   return [
     {
       id: "prop-3",
@@ -288,7 +289,8 @@ export interface DevInvoice {
   status: "draft" | "issued" | "partially_paid" | "paid" | "overdue" | "void";
 }
 
-export async function getHostInvoices(_orgId: string): Promise<DevInvoice[]> {
+export async function getHostInvoices(orgId: string): Promise<DevInvoice[]> {
+  void orgId;
   return [
     { id: "inv-1", seq: "INV-2025-000142", periodLabel: "1–7 سبتمبر", amountHalalas: 45700, vatHalalas: 5961, status: "paid" },
     { id: "inv-2", seq: "INV-2025-000151", periodLabel: "8–14 سبتمبر", amountHalalas: 38900, vatHalalas: 5070, status: "issued" },
@@ -309,7 +311,8 @@ export interface DevOffer {
   expiresAt: string; // ISO
 }
 
-export async function getPartnerOffers(_partnerId: string): Promise<DevOffer[]> {
+export async function getPartnerOffers(partnerId: string): Promise<DevOffer[]> {
+  void partnerId;
   const now = Date.now();
   return [
     {
@@ -344,7 +347,8 @@ export interface DevPartnerBoard {
   completed: DevBoardTask[];
 }
 
-export async function getPartnerBoard(_partnerId: string): Promise<DevPartnerBoard> {
+export async function getPartnerBoard(partnerId: string): Promise<DevPartnerBoard> {
+  void partnerId;
   return {
     accepted: [
       { id: "FN-2420", propertyLabel: "شقة 5 — العزيزية", district: "العزيزية", status: "accepted", windowLabel: "2:00 م", worker: null },
@@ -380,7 +384,8 @@ export interface DevWorker {
   active: boolean;
 }
 
-export async function getPartnerWorkers(_partnerId: string): Promise<DevWorker[]> {
+export async function getPartnerWorkers(partnerId: string): Promise<DevWorker[]> {
+  void partnerId;
   return [
     { id: "wk-1", name: "رشيد", phone: "+966501112222", lang: "ur", active: true },
     { id: "wk-2", name: "سليم", phone: "+966503334444", lang: "ar", active: true },
@@ -395,7 +400,8 @@ export interface DevInventoryRow {
   low: boolean;
 }
 
-export async function getPartnerInventory(_partnerId: string): Promise<DevInventoryRow[]> {
+export async function getPartnerInventory(partnerId: string): Promise<DevInventoryRow[]> {
+  void partnerId;
   return [
     { kitLabel: "حقيبة أساسية", onHand: 14, weeklyConsumption: 18, low: true },
     { kitLabel: "حقيبة موسّعة", onHand: 22, weeklyConsumption: 9, low: false },
@@ -410,7 +416,8 @@ export interface DevPayout {
   paidAt: string | null;
 }
 
-export async function getPartnerPayouts(_partnerId: string): Promise<DevPayout[]> {
+export async function getPartnerPayouts(partnerId: string): Promise<DevPayout[]> {
+  void partnerId;
   return [
     { id: "po-1", periodLabel: "1–7 سبتمبر", tasksCount: 41, amountHalalas: 328000, paidAt: "2025-09-08" },
     { id: "po-2", periodLabel: "8–14 سبتمبر", tasksCount: 37, amountHalalas: 296000, paidAt: null },
@@ -430,7 +437,8 @@ export interface DevWorkerTask {
   dayLabel: "today" | "tomorrow";
 }
 
-export async function getWorkerTasks(_workerId: string): Promise<DevWorkerTask[]> {
+export async function getWorkerTasks(workerId: string): Promise<DevWorkerTask[]> {
+  void workerId;
   return [
     { id: "FN-2418", propertyLabel: "شقة 3 — العزيزية", district: "العزيزية", windowLabel: "12:00 – 4:00 م", status: "in_progress", dayLabel: "today" },
     { id: "FN-2430", propertyLabel: "شقة 9 — الخالدية", district: "الخالدية", windowLabel: "5:00 – 8:00 م", status: "accepted", dayLabel: "today" },

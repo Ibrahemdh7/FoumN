@@ -1,8 +1,9 @@
 import createIntlMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
-import { guardRoute, LOGIN_PATH } from "./lib/role-routing";
-import { getActiveRole } from "./lib/session";
+import { guardRoute } from "./lib/role-routing";
+import { getActiveRoleFromUserId } from "./lib/session";
+import { getMiddlewareUserId } from "./lib/supabase/middleware";
 
 const intlMiddleware = createIntlMiddleware(routing);
 
@@ -40,16 +41,31 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const { locale, bare } = stripLocale(pathname);
 
-  const activeRole = await getActiveRole(request.headers);
+  // Middleware-specific Supabase client (request/response cookies, not
+  // next/headers' cookies()) — see src/lib/supabase/middleware.ts's doc
+  // comment for why this can't just call src/lib/session.ts's
+  // Server-Component-oriented `getActiveRole()`.
+  const { userId, response: refreshedResponse } = await getMiddlewareUserId(request);
+  const activeRole = await getActiveRoleFromUserId(userId);
   const result = guardRoute(bare, activeRole ? { role: activeRole.role } : null);
 
   if (result.action === "redirect") {
     const url = request.nextUrl.clone();
     url.pathname = withLocale(locale, result.to);
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+    // Carry over any refreshed auth cookies so the redirect doesn't drop
+    // a session GoTrue just renewed.
+    for (const cookie of refreshedResponse.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+    return redirectResponse;
   }
 
-  return intlMiddleware(request);
+  const intlResponse = intlMiddleware(request);
+  for (const cookie of refreshedResponse.cookies.getAll()) {
+    intlResponse.cookies.set(cookie);
+  }
+  return intlResponse;
 }
 
 export const config = {

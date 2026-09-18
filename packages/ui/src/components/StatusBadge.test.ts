@@ -23,7 +23,11 @@ describe("STATUS_BADGE_MAP", () => {
       const entry = STATUS_BADGE_MAP[status];
       expect(entry, `missing entry for status "${status}"`).toBeDefined();
       expect(entry.label.length).toBeGreaterThan(0);
-      expect(entry.icon).toBeTypeOf("function");
+      // lucide-react v1 icons are built with forwardRef, so a valid React
+      // component type here is an OBJECT ($$typeof: react.forward_ref), not a
+      // function. Assert "renderable", which is what actually matters.
+      expect(entry.icon, `missing icon for status "${status}"`).toBeTruthy();
+      expect(["function", "object"]).toContain(typeof entry.icon);
     }
   });
 

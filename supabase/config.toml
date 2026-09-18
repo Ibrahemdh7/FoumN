@@ -47,9 +47,37 @@ public = false
 file_size_limit = "5MiB"
 allowed_mime_types = ["image/jpeg", "image/webp", "image/png"]
 
-# Supabase Auth معطّل عمداً — انظر الملاحظة أعلاه.
+# ── Supabase Auth (GoTrue) ───────────────────────────────────────────────
+# هوية فوم ان: رقم جوال + OTP فقط. لا كلمة مرور ولا بريد إلزامي.
 [auth]
-enabled = false
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000"]
+# نافذة رمز التحديث بقيمة العامل (90 يوماً) لأن GoTrue لا تدعم عمراً لكل دور؛
+# الأدوار الأخرى تُضيَّق داخل التطبيق — انظر isSessionExpiredForRole في
+# apps/web/src/lib/auth.ts
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+max_frequency = "60s"
+otp_length = 6
+otp_expiry = 300
+
+# الخطّاف الذي يحوّل تسليم الرمز إلى بوابة سعودية (Unifonic / Msegat)
+# بدل Twilio/MessageBird/Vonage. التنفيذ:
+# apps/web/app/api/auth/hooks/send-sms/route.ts
+[auth.hook.send_sms]
+enabled = true
+uri = "http://host.docker.internal:3000/api/auth/hooks/send-sms"
+secrets = "env(SUPABASE_AUTH_SMS_HOOK_SECRET)"
 
 [analytics]
 enabled = false

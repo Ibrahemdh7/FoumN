@@ -1,0 +1,3 @@
+# Local waitlist store (see app/api/waitlist/route.ts) — TODO(M1): remove
+# once submissions write to Postgres instead of this file.
+.data/

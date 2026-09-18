@@ -1,0 +1,23 @@
+{
+  "name": "FoumN — فوم ان",
+  "short_name": "FoumN",
+  "description": "طبقة تشغيل الدوران للشقق المفروشة — تطبيق العامل",
+  "start_url": "/w",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#F5F8F8",
+  "theme_color": "#0B7A85",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@import "@foumn/ui/styles/tokens.css";
+
+/*
+ * The token/theme source of truth lives in @foumn/ui/src/styles/tokens.css
+ * (imported above). Do not redeclare --fn-* variables here — edit the
+ * shared file so apps/web and apps/landing never drift (see CONTRACT.md
+ * "Brand + design tokens").
+ */
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Visible focus ring everywhere, keyboard-navigable anchor nav included.
+     Tokens only (accent), never removed — DESIGN.md accessibility bar. */
+  :focus-visible {
+    outline: 2px solid var(--fn-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer utilities {
+  /* Section anchor targets (nav → #how-it-works etc.) land below the
+     sticky header instead of directly under it. */
+  section[id] {
+    scroll-margin-block-start: 5rem;
+  }
+}

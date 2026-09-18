@@ -1,9 +1,9 @@
 /**
  * Pure state-guard helpers for the session/role middleware
  * (src/middleware.ts). Kept framework/runtime-free (no `next/server`, no
- * `better-auth` imports) so they are trivially unit-testable — see
+ * `@supabase/*` imports) so they are trivially unit-testable — see
  * role-routing.test.ts — and so the redirect *decision* is separated from
- * the Next.js/better-auth plumbing that *applies* it.
+ * the Next.js/Supabase Auth plumbing that *applies* it.
  */
 
 /** Mirrors `@foumn/db`'s `AppRole` (packages/db/src/client.ts) — do not diverge. */

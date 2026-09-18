@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button, Card, CardBody, CardHeader } from "@foumn/ui";
 import { useRouter } from "@/i18n/navigation";
-import { authClient } from "@/lib/auth-client";
+import { requestOtp, verifyOtp } from "@/lib/auth-client";
 
 /** Saudi mobile numbers, E.164 — "+9665XXXXXXXX". Other GCC numbers can be added post-MVP (single market: Al Madinah). */
 const phoneSchema = z.object({
@@ -55,9 +55,7 @@ export default function LoginPage() {
     setServerError(null);
     setPending(true);
     try {
-      const { error } = await authClient.phoneNumber.sendOtp({
-        phoneNumber: parsed.data.phone,
-      });
+      const { error } = await requestOtp(parsed.data.phone);
       if (error) {
         setServerError(t("errorGeneric"));
         return;
@@ -78,10 +76,7 @@ export default function LoginPage() {
     setServerError(null);
     setPending(true);
     try {
-      const { error } = await authClient.phoneNumber.verify({
-        phoneNumber: phone,
-        code: parsed.data.code,
-      });
+      const { error } = await verifyOtp(phone, parsed.data.code);
       if (error) {
         setServerError(t("errorGeneric"));
         return;
