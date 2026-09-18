@@ -24,3 +24,6 @@ coverage
 # logs
 npm-debug.log*
 pnpm-debug.log*
+
+# ذاكرة البناء التزايدي لـ TypeScript — تتغيّر مع كل تشغيل، لا تُتتبَّع
+*.tsbuildinfo
