@@ -9,6 +9,8 @@
 > القرار يشير إليه صراحة بصندوق تنبيه. التفاصيل الكاملة في
 > [`decisions/0001-modular-monolith-on-kranal.md`](./decisions/0001-modular-monolith-on-kranal.md).
 
+- [`SETUP-WINDOWS.md`](./SETUP-WINDOWS.md) — تثبيت المستودع وتشغيله على ويندوز من الصفر
+
 ## product/ — المنتج
 
 | الملف | المحتوى |
