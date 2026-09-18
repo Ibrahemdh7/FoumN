@@ -1,0 +1,231 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# فوم ان — حزمة Supabase مستضافة ذاتياً (مقلَّمة)
+#
+# الحزمة الرسمية 13 خدمة. هذه 4 خدمات مطلوبة + 2 اختيارية للتطوير.
+# وهذا ردّ مباشر على اعتراض C17 في وثيقة المنتج:
+# «عشر خدمات (Kong، GoTrue، PostgREST، Realtime، Storage…) يصونها شخصان».
+#
+# ما أبقيناه ولماذا          | ما حذفناه ولماذا
+# ───────────────────────────┼──────────────────────────────────────────────
+# db       Postgres + RLS     | rest (PostgREST)  التطبيق monolith يتصل بـ
+#          + pg_cron/pg_net   |                   Postgres مباشرة
+# auth     GoTrue — قرار      | realtime          خارج نطاق MVP (C16)
+#          المؤسس 2026-09-18  | functions         لا نستخدم Edge Functions
+# storage  صور المهام         | imgproxy          تحويل الصور معطَّل؛ الضغط
+#                             |                   يتم على جهاز العامل (C11)
+# api-gw   بوابة واحدة تُصدر  | supavisor         حاوية تطبيق واحدة؛ تجمّع
+#          /auth/v1 و         |                   الاتصالات في postgres.js
+#          /storage/v1        | analytics/vector  لا نحتاج Logflare
+#
+# التشغيل:
+#   cp .env.example .env   # ثم املأ الأسرار (انظر README.md)
+#   docker compose up -d
+#   docker compose --profile dev up -d      # مع Studio للتطوير
+#
+# ⚠️ الاستضافة الذاتية تعني أن النسخ الاحتياطي والاستعادة والترقيات
+#    مسؤوليتنا. انظر backup/README.md — ليست اختيارية.
+# ═══════════════════════════════════════════════════════════════════════════
+
+name: foumn-supabase
+
+services:
+  # ── Postgres ──────────────────────────────────────────────────────────
+  # صورة Supabase لا Postgres الرسمية: تحمل أدوار supabase_auth_admin و
+  # supabase_storage_admin ومخططات auth/storage وامتدادات pg_cron و pg_net
+  # التي تحتاجها sql/060_cron_schedules.sql.
+  db:
+    image: supabase/postgres:17.6.1.136
+    container_name: foumn-db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD مطلوب}
+      POSTGRES_PORT: 5432
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET مطلوب}
+      JWT_EXP: ${JWT_EXPIRY:-3600}
+      # كل حسابات النوافذ بتوقيت الرياض (الوثيقة، القسم 07)
+      TZ: Asia/Riyadh
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      # pg_cron و pg_net يجب تحميلهما عند الإقلاع، لا بـ CREATE EXTENSION وحدها
+      - -c
+      - shared_preload_libraries=pg_stat_statements,pg_cron,pg_net
+      - -c
+      - cron.database_name=${POSTGRES_DB:-postgres}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      # لا تنشره على 0.0.0.0 في الإنتاج — اربطه بالشبكة الداخلية فقط
+      - ${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432
+
+  # ── GoTrue (Supabase Auth) ────────────────────────────────────────────
+  # رقم جوال + OTP فقط. تسليم الرمز عبر Send SMS Hook إلى بوابة سعودية
+  # (Unifonic / Msegat) — لا Twilio ولا MessageBird (اكتشاف H9/C9).
+  auth:
+    image: supabase/gotrue:v2.196.0
+    container_name: foumn-auth
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${API_EXTERNAL_URL:?API_EXTERNAL_URL مطلوب}
+
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-postgres}
+
+      GOTRUE_SITE_URL: ${SITE_URL:?SITE_URL مطلوب}
+      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS:-}
+      GOTRUE_DISABLE_SIGNUP: "false"
+
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
+
+      # البريد مُعطَّل تماماً: فوم ان لا تطلب بريداً ولا كلمة مرور (U1)
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+
+      # الهاتف مُفعَّل، والتأكيد مطلوب (الرمز هو الاعتماد الوحيد)
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "true"
+      GOTRUE_SMS_AUTOCONFIRM: "false"
+      GOTRUE_SMS_PROVIDER: "twilio"
+      GOTRUE_SMS_OTP_LENGTH: "6"
+      GOTRUE_SMS_OTP_EXP: "300"
+      GOTRUE_SMS_MAX_FREQUENCY: "60s"
+
+      # ⚠️ هذا هو بيت القصيد: الخطّاف يعترض التسليم قبل أن يصل إلى أي مزوّد
+      # دولي، ويحوّله إلى بوابتنا السعودية. GOTRUE_SMS_PROVIDER أعلاه مجرد
+      # قيمة يتطلبها GoTrue شكلياً ولا تُستعمل ما دام الخطّاف مُفعَّلاً.
+      GOTRUE_HOOK_SEND_SMS_ENABLED: "true"
+      GOTRUE_HOOK_SEND_SMS_URI: ${SEND_SMS_HOOK_URI:?SEND_SMS_HOOK_URI مطلوب}
+      GOTRUE_HOOK_SEND_SMS_SECRETS: ${SEND_SMS_HOOK_SECRET:?SEND_SMS_HOOK_SECRET مطلوب}
+
+      GOTRUE_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: "10"
+      TZ: Asia/Riyadh
+
+  # ── Storage ───────────────────────────────────────────────────────────
+  # صور المهام (قبل/بعد/مشكلة/حقيبة/ملاءات) في حاوية خاصة task-photos.
+  # الواجهة: روابط موقّعة قصيرة العمر تُصدر لحظة الرفع (C11/M6).
+  storage:
+    image: supabase/storage-api:v1.74.0
+    container_name: foumn-storage
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5000/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      ANON_KEY: ${ANON_KEY:?ANON_KEY مطلوب}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY:?SERVICE_ROLE_KEY مطلوب}
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-postgres}
+      FILE_SIZE_LIMIT: 5242880 # 5MiB — صورة مضغوطة على الجهاز ~300KB
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: foumn
+      REGION: saudi-arabia-1
+      GLOBAL_S3_BUCKET: foumn
+      # تحويل الصور معطَّل ⇒ لا حاجة لخدمة imgproxy إطلاقاً
+      IMGPROXY_URL: ""
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+      TZ: Asia/Riyadh
+    volumes:
+      - storage-data:/var/lib/storage
+
+  # ── بوابة واحدة ───────────────────────────────────────────────────────
+  # تُصدر /auth/v1 و /storage/v1 فقط. إعداد kong.yml عندنا ~60 سطراً بدل
+  # 467 في الحزمة الرسمية، لأننا لا نوجّه rest/realtime/graphql/functions.
+  api-gw:
+    image: kong/kong:3.9.3
+    container_name: foumn-api-gw
+    restart: unless-stopped
+    depends_on:
+      auth:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+    volumes:
+      - ./kong/kong.yml:/home/kong/kong.yml:ro
+    ports:
+      - ${API_GW_BIND:-0.0.0.0}:${API_GW_PORT:-8000}:8000/tcp
+
+  # ── اختياري: Studio للتطوير فقط (profile: dev) ────────────────────────
+  meta:
+    profiles: ["dev"]
+    image: supabase/postgres-meta:v0.99.0
+    container_name: foumn-meta
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PG_META_PORT: 8080
+      PG_META_DB_HOST: db
+      PG_META_DB_PORT: 5432
+      PG_META_DB_NAME: ${POSTGRES_DB:-postgres}
+      PG_META_DB_USER: supabase_admin
+      PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+  studio:
+    profiles: ["dev"]
+    image: supabase/studio:2026.09.07-sha-7996410
+    container_name: foumn-studio
+    restart: unless-stopped
+    depends_on:
+      - meta
+    environment:
+      STUDIO_PG_META_URL: http://meta:8080
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DEFAULT_ORGANIZATION_NAME: FoumN
+      DEFAULT_PROJECT_NAME: foumn
+      SUPABASE_URL: http://api-gw:8000
+      SUPABASE_PUBLIC_URL: ${API_EXTERNAL_URL}
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - 127.0.0.1:${STUDIO_PORT:-54323}:3000/tcp
+
+volumes:
+  db-data:
+  storage-data:

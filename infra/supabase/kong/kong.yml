@@ -1,0 +1,92 @@
+_format_version: "3.0"
+_transform: true
+
+# ═══════════════════════════════════════════════════════════════════════════
+# بوابة فوم ان — /auth/v1 و /storage/v1 فقط.
+#
+# الإعداد الرسمي 467 سطراً لأنه يوجّه rest و realtime و graphql و functions
+# و meta و dashboard و mcp. نحن لا نشغّل أياً منها، فالسطح هنا أصغر بكثير —
+# وكل مسار لا يوجد هو مسار لا يحتاج تدقيقاً أمنياً.
+#
+# المفاتيح تُقرأ من متغيرات البيئة عبر خزنة Kong المدمجة:
+#   {vault://env/supabase-anon-key}    ⇐ SUPABASE_ANON_KEY
+#   {vault://env/supabase-service-key} ⇐ SUPABASE_SERVICE_KEY
+# فلا نحتاج سكربت entrypoint يفكّ القوالب، ولا تُخزَّن الأسرار في هذا الملف.
+# ═══════════════════════════════════════════════════════════════════════════
+
+consumers:
+  - username: anon
+    keyauth_credentials:
+      - key: "{vault://env/supabase-anon-key}"
+  - username: service_role
+    keyauth_credentials:
+      - key: "{vault://env/supabase-service-key}"
+
+acls:
+  - consumer: anon
+    group: anon
+  - consumer: service_role
+    group: admin
+
+services:
+  # ── GoTrue: المسارات المفتوحة ───────────────────────────────────────────
+  # verify و callback و authorize يصلها المستخدم من رابط أو إعادة توجيه،
+  # فلا يمكن أن تحمل ترويسة apikey. تبقى مفتوحة كما في الإعداد الرسمي.
+  - name: auth-v1-open
+    url: http://auth:9999/verify
+    routes:
+      - name: auth-v1-open
+        strip_path: true
+        paths:
+          - /auth/v1/verify
+    plugins:
+      - name: cors
+
+  - name: auth-v1-open-callback
+    url: http://auth:9999/callback
+    routes:
+      - name: auth-v1-open-callback
+        strip_path: true
+        paths:
+          - /auth/v1/callback
+    plugins:
+      - name: cors
+
+  # ── GoTrue: بقية المسارات ───────────────────────────────────────────────
+  # /otp و /token و /user و /logout — تتطلب apikey (anon أو service_role).
+  # هذه هي المسارات التي يستخدمها supabase-js في شاشة الدخول.
+  - name: auth-v1
+    _comment: "GoTrue: /auth/v1/* -> http://auth:9999/*"
+    url: http://auth:9999/
+    routes:
+      - name: auth-v1-all
+        strip_path: true
+        paths:
+          - /auth/v1/
+    plugins:
+      - name: cors
+      - name: key-auth
+        config:
+          hide_credentials: false
+          key_names:
+            - apikey
+      - name: acl
+        config:
+          hide_groups_header: true
+          allow:
+            - admin
+            - anon
+
+  # ── Storage ─────────────────────────────────────────────────────────────
+  # storage-api يتحقق من الـ JWT بنفسه ويطبّق سياسات الحاوية، فلا نضيف
+  # key-auth فوقه (وإلا لانكسرت الروابط الموقّعة التي لا تحمل apikey).
+  - name: storage-v1
+    _comment: "Storage: /storage/v1/* -> http://storage:5000/*"
+    url: http://storage:5000/
+    routes:
+      - name: storage-v1-all
+        strip_path: true
+        paths:
+          - /storage/v1/
+    plugins:
+      - name: cors

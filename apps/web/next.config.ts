@@ -14,6 +14,13 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
  * single service worker for the whole `@foumn/web` origin (Next.js can't
  * scope a SW build per route group), but its routing (see app/sw.ts) is
  * written to only precache/handle worker-app assets aggressively.
+ *
+ * @serwist/next does not support Turbopack (Next.js 16's default bundler
+ * for both `dev` and `build`) — with Turbopack it silently produces no
+ * public/sw.js at all. package.json's `dev`/`build` scripts therefore
+ * pass `--webpack` explicitly; do not drop that flag without switching to
+ * `@serwist/turbopack` (experimental) or verifying Turbopack support has
+ * landed (tracked at github.com/serwist/serwist/issues/54).
  */
 const withSerwist = withSerwistInit({
   swSrc: "app/sw.ts",
