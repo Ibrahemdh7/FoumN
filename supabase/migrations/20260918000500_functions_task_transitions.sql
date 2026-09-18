@@ -53,6 +53,17 @@ language sql as $$
   insert into task_events (task_id, type, actor_id, meta) values (p_task_id, p_type, p_actor_id, p_meta);
 $$;
 
+-- تحصين: PostgreSQL يمنح EXECUTE للعموم افتراضياً على كل دالة جديدة. المراجعة
+-- وصفت ذلك بأنه حاجز أمني: الشريك يزوّر حدث «وصلت» ثم يستغل
+-- fn_reveal_access_code التي تشترطه. الاختبار الفعلي أثبت أن التزوير يفشل —
+-- سياسة RLS على task_events ترفض الإدخال لأن الدالة تعمل بصلاحيات المُستدعي
+-- (لا security definer). فليس حاجزاً.
+--
+-- لكنه اعتماد على طبقة واحدة: أي سياسة INSERT متساهلة تُضاف لاحقاً على
+-- task_events تفتح الثغرة فوراً. فنسحب EXECUTE صراحةً ليكون الدفاع طبقتين.
+-- دوال الانتقال (security definer، مملوكة لدور الهجرة) تبقى قادرة على ندائها.
+revoke execute on function fn_append_task_event(uuid, text, text, jsonb) from public;
+
 -- ── fn_offer_task: scheduled -> offered ─────────────────────────────────
 -- Called by the Dispatch job (sql/dispatch.sql owned by another package's
 -- cron entrypoint, running as ops) for the primary partner first, the
