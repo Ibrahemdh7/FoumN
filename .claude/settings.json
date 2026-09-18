@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm test:*)",
+      "Bash(pnpm build)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(docker compose:*)",
+      "Bash(rg:*)",
+      "Read",
+      "Grep",
+      "Glob"
+    ]
+  },
+  "env": {
+    "TZ": "Asia/Riyadh"
+  }
+}

@@ -1,1 +1,441 @@
-{}
+{
+  "common": {
+    "yes": "نعم",
+    "no": "لا",
+    "today": "اليوم",
+    "tomorrow": "غداً",
+    "loading": "يحمّل",
+    "error": "حدث خطأ",
+    "retry": "أعد المحاولة",
+    "save": "احفظ",
+    "cancel": "تراجع",
+    "actions": {
+      "save": "احفظ",
+      "cancel": "تراجع",
+      "retry": "أعد المحاولة",
+      "confirm": "تأكيد",
+      "back": "رجوع",
+      "next": "التالي",
+      "continue": "متابعة",
+      "close": "إغلاق",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "add": "إضافة",
+      "view": "عرض"
+    }
+  },
+  "auth": {
+    "phone": "رقم الجوال",
+    "otp": "رمز التحقق",
+    "verify": "تحقق",
+    "resend": "أعد الإرسال",
+    "login": {
+      "title": "تسجيل الدخول",
+      "subtitle": "أدخل رقم جوالك، وسنرسل لك رمز تحقق",
+      "phoneLabel": "رقم الجوال",
+      "phonePlaceholder": "+9665XXXXXXXX",
+      "phoneInvalid": "أدخل رقم جوال سعودي صحيح، يبدأ بـ ‎+9665",
+      "sendOtp": "أرسل رمز التحقق",
+      "sending": "يرسل…",
+      "otpSentTo": "أرسلنا رمز التحقق إلى {phone}",
+      "otpLabel": "رمز التحقق",
+      "otpPlaceholder": "‎••••••",
+      "otpInvalid": "رمز التحقق غير صحيح، تأكد من الأرقام الستة",
+      "verify": "تحقق وادخل",
+      "verifying": "يتحقق…",
+      "changeNumber": "تغيير الرقم",
+      "errorGeneric": "تعذّر إتمام الطلب، حاول مرة أخرى"
+    }
+  },
+  "status": {
+    "scheduled": {
+      "label": "مجدولة",
+      "sentence": "المهمة مجدولة، ولم تُعرض على أي شريك بعد"
+    },
+    "offered": {
+      "label": "معروضة",
+      "sentence": "المهمة معروضة على الشريك الأساسي، بانتظار قبوله خلال المهلة"
+    },
+    "accepted": {
+      "label": "مقبولة",
+      "sentence": "قبل الشريك المهمة، والعامل لم يتحرك بعد"
+    },
+    "en_route": {
+      "label": "في الطريق",
+      "sentence": "العامل في الطريق إلى الوحدة"
+    },
+    "in_progress": {
+      "label": "جارية",
+      "sentence": "العامل داخل الوحدة وينفّذ التنظيف الآن"
+    },
+    "completed": {
+      "label": "مكتملة",
+      "sentence": "أنهى العامل التنظيف، وقد تكون الصور ما زالت ترفع"
+    },
+    "verified": {
+      "label": "معتمدة",
+      "sentence": "التقرير معتمد، انقضت نافذة الاعتراض بلا اعتراض"
+    },
+    "billed": {
+      "label": "مفوترة",
+      "sentence": "المهمة ظهرت في فاتورة صادرة للمضيف"
+    },
+    "escalated": {
+      "label": "متعثرة",
+      "sentence": "المهمة تجاوزت مؤشر الخطر، وتحتاج تدخل العمليات"
+    },
+    "cancelled": {
+      "label": "ملغاة",
+      "sentence": "أُلغيت المهمة قبل التنفيذ"
+    },
+    "disputed": {
+      "label": "معترض عليها",
+      "sentence": "فتح المضيف اعتراضاً على هذا التقرير، بانتظار قرار العمليات"
+    }
+  },
+  "taskKind": {
+    "turnover": "دوران",
+    "deep": "تنظيف عميق",
+    "reclean": "إعادة تنظيف",
+    "manual": "طلب يدوي"
+  },
+  "accessMode": {
+    "reception": "استقبال",
+    "lockbox": "صندوق مفاتيح",
+    "smart_lock": "قفل ذكي",
+    "handover": "تسليم مباشر"
+  },
+  "linenMode": {
+    "host_stock": "مخزون في الشقة",
+    "partner_laundry": "غسيل عند الشريك",
+    "none": "بلا ملاءات"
+  },
+  "unitType": {
+    "studio": "استوديو",
+    "1br": "غرفة وصالة",
+    "2br": "غرفتان وصالة",
+    "3br": "ثلاث غرف وصالة"
+  },
+  "host": {
+    "today": {
+      "propertiesCount": "{count, plural, one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}}",
+      "coverageSummary": "{departures} مغادرة و{arrivals} قدوم اليوم",
+      "allCovered": "كل شيء مغطى"
+    },
+    "properties": {
+      "title": "الوحدات",
+      "partner": "الشريك",
+      "unitType": {
+        "studio": "استوديو",
+        "1br": "غرفة وصالة",
+        "2br": "غرفتان وصالة",
+        "3br": "ثلاث غرف وصالة"
+      }
+    },
+    "propertyDetail": {
+      "title": "وحدة {label}",
+      "checkoutTime": "وقت المغادرة",
+      "checkinTime": "وقت القدوم",
+      "sectionTimes": "الأوقات",
+      "sectionAccess": "الدخول",
+      "accessMode": "وضع الدخول",
+      "accessModeOptions": {
+        "reception": "استقبال",
+        "lockbox": "صندوق مفاتيح",
+        "smart_lock": "قفل ذكي",
+        "handover": "تسليم مباشر"
+      },
+      "sectionLinen": "الملاءات",
+      "linenMode": "وضع الملاءات",
+      "linenModeOptions": {
+        "host_stock": "مخزون في الشقة",
+        "partner_laundry": "غسيل عند الشريك",
+        "none": "بلا ملاءات"
+      },
+      "linenSetsOnSite": "عدد أطقم الملاءات في الشقة",
+      "sectionKit": "الحقيبة",
+      "kitTier": "مستوى الحقيبة",
+      "kitTierOptions": {
+        "none": "بلا حقيبة",
+        "basic": "أساسية",
+        "extended": "موسّعة"
+      },
+      "sectionPartner": "الشريك",
+      "primaryPartner": "الشريك الأساسي",
+      "backupPartner": "الشريك الاحتياطي",
+      "saving": "يحفظ…",
+      "save": "احفظ",
+      "saved": "تم الحفظ",
+      "error": "تعذّر الحفظ، حاول مرة أخرى"
+    },
+    "calendar": {
+      "title": "التقويم",
+      "property": "الوحدة",
+      "window": "النافذة",
+      "status": "الحالة"
+    },
+    "taskReport": {
+      "beforeAfter": "قبل وبعد",
+      "before": "قبل",
+      "after": "بعد",
+      "checklist": "قائمة التحقق",
+      "linenAndKit": "الملاءات والحقيبة",
+      "linenSetsUsed": "{count, plural, one {طقم ملاءات واحد} two {طقما ملاءات} few {# أطقم ملاءات} many {# طقم ملاءات} other {# طقم ملاءات}} مستخدم",
+      "kitTier": "مستوى الحقيبة",
+      "kitTierOptions": {
+        "none": "بلا حقيبة",
+        "basic": "أساسية",
+        "extended": "موسّعة"
+      },
+      "kitConfirmed": "مؤكدة بصورة",
+      "kitNotConfirmed": "بلا صورة تأكيد",
+      "notes": "الملاحظات",
+      "noNotes": "لا ملاحظات على هذه المهمة",
+      "disputeWindow": "يمكنك الاعتراض حتى {window}",
+      "disputeAction": "اعتراض",
+      "disputeReasonLabel": "سبب الاعتراض",
+      "disputeSending": "يرسل…",
+      "disputeSubmit": "أرسل الاعتراض",
+      "cancel": "تراجع",
+      "disputeError": "تعذّر إرسال الاعتراض، حاول مرة أخرى",
+      "disputeSent": "استلمنا اعتراضك، سيراجعه فريق العمليات"
+    },
+    "invoices": {
+      "title": "الفواتير",
+      "status": {
+        "draft": "مسودة",
+        "issued": "صادرة",
+        "partially_paid": "مدفوعة جزئياً",
+        "paid": "مدفوعة",
+        "overdue": "متأخرة",
+        "void": "ملغاة"
+      },
+      "amount": "{amount} ر.س، شامل ضريبة {vat} ر.س"
+    },
+    "settings": {
+      "title": "الإعدادات والفريق",
+      "team": "الفريق",
+      "billing": "الفوترة",
+      "manualRequest": "طلب تنظيف يدوي"
+    },
+    "rating": {
+      "title": "تقييم الشريك",
+      "exceptionOnly": "التقييم بالاستثناء فقط — لا نجوم متعبة، فقط ما يستحق التسجيل"
+    },
+    "onboarding": {
+      "steps": {
+        "connectCalendar": "اربط تقويم الحجوزات",
+        "propertyDetails": "بيانات الوحدة",
+        "choosePartner": "اختر الشريك",
+        "confirmBilling": "أكّد بيانات الفوترة",
+        "done": "جاهز"
+      }
+    }
+  },
+  "partner": {
+    "offers": {
+      "title": "عروض جديدة",
+      "mode": {
+        "primary": "شريك أساسي",
+        "backup": "شريك احتياطي"
+      },
+      "accept": "قبول",
+      "decline": "رفض"
+    },
+    "board": {
+      "accepted": "مقبولة",
+      "inProgress": "جارية",
+      "completed": "مكتملة",
+      "broadcastBackup": "بث للاحتياطي"
+    },
+    "inventory": {
+      "title": "المخزون",
+      "kit": "الحقيبة",
+      "onHand": "المتوفر",
+      "weeklyConsumption": "الاستهلاك الأسبوعي"
+    },
+    "payouts": {
+      "title": "التحويلات",
+      "paid": "محوَّل",
+      "pending": "بانتظار التحويل",
+      "tasksCount": "{count, plural, one {مهمة واحدة} two {مهمتان} few {# مهام} many {# مهمة} other {# مهمة}}",
+      "amount": "{amount} ر.س"
+    },
+    "workers": {
+      "title": "العمّال",
+      "lang": {
+        "ar": "العربية",
+        "en": "الإنجليزية",
+        "ur": "الأردية"
+      },
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "countdown": {
+      "expiresIn": "تنتهي المهلة خلال {minutes} دقيقة",
+      "expired": "انتهت المهلة"
+    },
+    "assign": {
+      "title": "تعيين عامل",
+      "action": "عيّن"
+    },
+    "statement": {
+      "title": "كشف التحويل",
+      "period": "الفترة",
+      "total": "الإجمالي",
+      "download": "تحميل الكشف"
+    }
+  },
+  "worker": {
+    "today": {
+      "todayTitle": "اليوم",
+      "tomorrowTitle": "غداً",
+      "empty": "لا مهام"
+    },
+    "task": {
+      "stepOf": "خطوة {index} من {total}",
+      "openMaps": "افتح الخريطة",
+      "enRouteAction": "في الطريق",
+      "accessCodeLabel": "رمز الدخول",
+      "arrivedAction": "وصلت",
+      "continue": "متابعة",
+      "beforePhotos": "صور قبل",
+      "takePhoto": "التقط صورة",
+      "morePhotosNeeded": "بقي {count, plural, one {صورة واحدة} two {صورتان} few {# صور} many {# صورة} other {# صورة}}",
+      "linenRequired": "مطلوب {count, plural, one {طقم ملاءات واحد} two {طقما ملاءات} few {# أطقم ملاءات} many {# طقم ملاءات} other {# طقم ملاءات}}",
+      "kitInstruction": "ضع الحقيبة في مكانها المعتاد والتقط صورة",
+      "kitPhotoLabel": "صورة الحقيبة",
+      "issueInstruction": "هل في المكان مشكلة؟ اختر النوع إن وجدت، أو تجاوز",
+      "issuePhotoAction": "التقط صورة المشكلة",
+      "skipIssue": "لا توجد مشكلة",
+      "afterPhotos": "صور بعد",
+      "finished": "انتهت المهمة",
+      "uploadStatus": "حالة الرفع",
+      "backToList": "العودة إلى مهامي",
+      "finishAction": "إنهاء"
+    },
+    "checklist": {
+      "title": "قائمة التحقق",
+      "allDone": "اكتملت كل البنود"
+    },
+    "linen": {
+      "setsLabel": "عدد الأطقم"
+    },
+    "kit": {
+      "instruction": "ضع الحقيبة في مكانها المعتاد والتقط صورة",
+      "photoLabel": "صورة الحقيبة"
+    },
+    "issue": {
+      "damage": "ضرر",
+      "missing": "نقص",
+      "heavy_soiling": "اتساخ شديد",
+      "cannot_enter": "لا أستطيع الدخول",
+      "guest_present": "الضيف موجود"
+    },
+    "offline": {
+      "banner": "غير متصل — سيتم الرفع تلقائياً عند عودة الاتصال",
+      "uploading": "يرفع…",
+      "pendingUpload": "بانتظار الرفع"
+    }
+  },
+  "ops": {
+    "sla": {
+      "title": "لوحة SLA",
+      "risk": {
+        "late": "متأخرة",
+        "at_risk": "معرّضة للتأخر",
+        "on_track": "في الموعد"
+      }
+    },
+    "escalations": {
+      "title": "التصعيدات",
+      "empty": "لا تصعيدات مفتوحة"
+    },
+    "disputes": {
+      "title": "الاعتراضات",
+      "empty": "لا اعتراضات مفتوحة",
+      "decided": "تم اتخاذ القرار",
+      "reasonPlaceholder": "سبب القرار (يُسجَّل في سجل التدقيق)",
+      "decision": {
+        "approve": "اعتماد التقرير",
+        "partial_credit": "رصيد جزئي",
+        "reclean": "إعادة تنظيف"
+      }
+    },
+    "partners": {
+      "title": "الشركاء",
+      "name": "الاسم",
+      "type": "النوع",
+      "districts": "الأحياء",
+      "score": "الدرجة",
+      "activeWorkers": "العمّال النشطون"
+    },
+    "kits": {
+      "title": "الحقائب",
+      "partner": "الشريك",
+      "kit": "الحقيبة",
+      "onHand": "المتوفر",
+      "weeklyConsumption": "الاستهلاك الأسبوعي"
+    },
+    "blocks": {
+      "title": "الحجوبات المعلّقة",
+      "empty": "لا حجوبات بانتظار التأكيد",
+      "source": {
+        "gathern": "جاذر إن",
+        "airbnb": "Airbnb",
+        "manual": "يدوي"
+      },
+      "confirm": "تأكيد",
+      "dismiss": "تجاهل",
+      "decided": "تم اتخاذ القرار"
+    },
+    "audit": {
+      "title": "سجل التدقيق"
+    },
+    "overrideReason": {
+      "label": "سبب التعديل اليدوي",
+      "placeholder": "اكتب سبباً واضحاً — يظهر في سجل التدقيق"
+    }
+  },
+  "billing": {
+    "vat": "ضريبة القيمة المضافة",
+    "invoice": "فاتورة",
+    "creditNote": "إشعار دائن",
+    "plan": "الباقة",
+    "overage": "استهلاك إضافي",
+    "payg": "دفع لكل دوران",
+    "kit": "الحقيبة",
+    "deepClean": "تنظيف عميق",
+    "urgentFee": "رسوم استعجال"
+  },
+  "errors": {
+    "generic": "حدث خطأ غير متوقع، حاول مرة أخرى",
+    "network": "تعذّر الاتصال بالخادم، تحقق من الإنترنت",
+    "notFound": "العنصر غير موجود",
+    "unauthorized": "لا تملك صلاحية الوصول لهذه الصفحة",
+    "validation": "تحقق من البيانات المدخلة"
+  },
+  "landing": {
+    "nav": {
+      "wordmarkAr": "فوم ان",
+      "wordmarkEn": "FoumN",
+      "howItWorks": "كيف يعمل",
+      "pricing": "التسعير",
+      "partners": "للشركاء",
+      "faq": "الأسئلة",
+      "cta": "ابدأ التجربة"
+    },
+    "hero": {
+      "eyebrow": "تجربة مبدئية · المدينة المنورة",
+      "headline": "شقتك جاهزة قبل كل ضيف — بدون مكالمة واحدة",
+      "subline": "نقرأ تقويم حجوزاتك في جاذر إن وAirbnb، ونحوّل كل مغادرة إلى مهمة تنظيف موثّقة بالصور، عبر شريك مرخّص ثابت",
+      "ctaPrimary": "انضم لقائمة الانتظار",
+      "ctaSecondary": "أنا شركة تنظيف"
+    },
+    "cta": {
+      "heading": "جاهز تجرب فوم ان؟",
+      "body": "التجربة المبدئية في المدينة المنورة، بحيّين متجاورين",
+      "action": "انضم لقائمة الانتظار"
+    }
+  }
+}

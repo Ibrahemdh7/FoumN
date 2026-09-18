@@ -34,11 +34,19 @@ FoumN (فوم ان) هو **طبقة تشغيل الدوران** (turnover operat
 
 ## البنية الأساسية (Stack)
 
-Kranal (استضافة، Docker، Saudi Arabia 1) + **Supabase مُستضاف ذاتياً على Kranal** لقاعدة
-البيانات (Postgres مُدار من طرفنا)، Supabase Storage (الصور)، Supabase Auth/GoTrue
-(المصادقة، OTP عبر Send SMS Hook إلى بوابة سعودية محلية Unifonic/Msegat)، و`pg_cron` +
-`pg_net` للمهام المجدولة. راجع `.env.example` للتفاصيل. **لا نسخ احتياطي أو ترقية "مُدارة"**
-— نحن من يديرها؛ هذا خطر تشغيلي حقيقي مذكور في `PROGRESS.md`.
+منتجان من **كرانل**، لا تخلط بينهما:
+
+- **CranL Applications** — تطبيق Next.js واحد. Dockerfile، المنفذ **80** (`PORT` محجوز
+  عند كرانل)، لا أقراص دائمة، 4 غيغابايت على Pro. الصورة تُبنى على GitHub Actions
+  وكرانل تسحبها.
+- **CranL BaaS** — **Supabase مُدارة بالكامل** داخل المملكة: Postgres + Auth (GoTrue)
+  + Storage. «Fully managed by CranL» و«Full data residency» — فالنسخ الاحتياطي
+  والترقيات **ليست مسؤوليتنا**، والافتراض A10 يبقى قائماً.
+
+المصادقة: رقم جوال + OTP عبر **Send SMS Hook** إلى بوابة سعودية (Unifonic/Msegat) —
+لا عبر مزوّد GoTrue الافتراضي (اكتشاف H9/C9). الجدولة: `pg_cron` إن توفّر، وإلا
+GitHub Actions مجدولة تنادي `/api/cron/*`. التفاصيل والأسئلة المفتوحة في
+`infra/cranl/CONSTRAINTS.md`.
 
 Next.js 16 (App Router) + TypeScript 5.9.3 + Tailwind 4 + Drizzle ORM + next-intl + Zod +
 react-hook-form + Serwist (PWA) + Vitest + Playwright + pgTAP. راجع الإصدارات المثبّتة

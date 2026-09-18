@@ -1,1 +1,441 @@
-{}
+{
+  "common": {
+    "yes": "Yes",
+    "no": "No",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "loading": "Loading",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "actions": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "confirm": "Confirm",
+      "back": "Back",
+      "next": "Next",
+      "continue": "Continue",
+      "close": "Close",
+      "edit": "Edit",
+      "delete": "Delete",
+      "add": "Add",
+      "view": "View"
+    }
+  },
+  "auth": {
+    "phone": "Phone number",
+    "otp": "Verification code",
+    "verify": "Verify",
+    "resend": "Resend",
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Enter your phone number and we'll send you a verification code",
+      "phoneLabel": "Phone number",
+      "phonePlaceholder": "+9665XXXXXXXX",
+      "phoneInvalid": "Enter a valid Saudi mobile number, starting with +9665",
+      "sendOtp": "Send code",
+      "sending": "Sending…",
+      "otpSentTo": "We sent a code to {phone}",
+      "otpLabel": "Verification code",
+      "otpPlaceholder": "••••••",
+      "otpInvalid": "That code isn't right — check the six digits",
+      "verify": "Verify and continue",
+      "verifying": "Verifying…",
+      "changeNumber": "Change number",
+      "errorGeneric": "Couldn't complete that — try again"
+    }
+  },
+  "status": {
+    "scheduled": {
+      "label": "Scheduled",
+      "sentence": "The task is scheduled and hasn't been offered to a partner yet"
+    },
+    "offered": {
+      "label": "Offered",
+      "sentence": "The task is offered to the primary partner, waiting for acceptance within the window"
+    },
+    "accepted": {
+      "label": "Accepted",
+      "sentence": "The partner accepted the task; the worker hasn't moved yet"
+    },
+    "en_route": {
+      "label": "En route",
+      "sentence": "The worker is on the way to the unit"
+    },
+    "in_progress": {
+      "label": "In progress",
+      "sentence": "The worker is at the unit and cleaning now"
+    },
+    "completed": {
+      "label": "Completed",
+      "sentence": "The worker finished cleaning; photos may still be uploading"
+    },
+    "verified": {
+      "label": "Verified",
+      "sentence": "The report is verified — the dispute window closed with no dispute"
+    },
+    "billed": {
+      "label": "Billed",
+      "sentence": "The task appeared on an invoice issued to the host"
+    },
+    "escalated": {
+      "label": "Escalated",
+      "sentence": "The task passed a risk threshold and needs ops attention"
+    },
+    "cancelled": {
+      "label": "Cancelled",
+      "sentence": "The task was cancelled before it ran"
+    },
+    "disputed": {
+      "label": "Disputed",
+      "sentence": "The host opened a dispute on this report, pending an ops decision"
+    }
+  },
+  "taskKind": {
+    "turnover": "Turnover",
+    "deep": "Deep clean",
+    "reclean": "Re-clean",
+    "manual": "Manual request"
+  },
+  "accessMode": {
+    "reception": "Reception",
+    "lockbox": "Lockbox",
+    "smart_lock": "Smart lock",
+    "handover": "Direct handover"
+  },
+  "linenMode": {
+    "host_stock": "Stocked at the unit",
+    "partner_laundry": "Laundered by the partner",
+    "none": "No linen"
+  },
+  "unitType": {
+    "studio": "Studio",
+    "1br": "1 bedroom",
+    "2br": "2 bedroom",
+    "3br": "3 bedroom"
+  },
+  "host": {
+    "today": {
+      "propertiesCount": "{count, plural, one {# property} other {# properties}}",
+      "coverageSummary": "{departures} departures and {arrivals} arrivals today",
+      "allCovered": "Everything is covered"
+    },
+    "properties": {
+      "title": "Properties",
+      "partner": "Partner",
+      "unitType": {
+        "studio": "Studio",
+        "1br": "1 bedroom",
+        "2br": "2 bedroom",
+        "3br": "3 bedroom"
+      }
+    },
+    "propertyDetail": {
+      "title": "Unit {label}",
+      "checkoutTime": "Checkout time",
+      "checkinTime": "Check-in time",
+      "sectionTimes": "Times",
+      "sectionAccess": "Access",
+      "accessMode": "Access mode",
+      "accessModeOptions": {
+        "reception": "Reception",
+        "lockbox": "Lockbox",
+        "smart_lock": "Smart lock",
+        "handover": "Direct handover"
+      },
+      "sectionLinen": "Linen",
+      "linenMode": "Linen mode",
+      "linenModeOptions": {
+        "host_stock": "Stocked at the unit",
+        "partner_laundry": "Laundered by the partner",
+        "none": "No linen"
+      },
+      "linenSetsOnSite": "Linen sets on site",
+      "sectionKit": "Kit",
+      "kitTier": "Kit tier",
+      "kitTierOptions": {
+        "none": "No kit",
+        "basic": "Basic",
+        "extended": "Extended"
+      },
+      "sectionPartner": "Partner",
+      "primaryPartner": "Primary partner",
+      "backupPartner": "Backup partner",
+      "saving": "Saving…",
+      "save": "Save",
+      "saved": "Saved",
+      "error": "Couldn't save — try again"
+    },
+    "calendar": {
+      "title": "Calendar",
+      "property": "Property",
+      "window": "Window",
+      "status": "Status"
+    },
+    "taskReport": {
+      "beforeAfter": "Before and after",
+      "before": "Before",
+      "after": "After",
+      "checklist": "Checklist",
+      "linenAndKit": "Linen and kit",
+      "linenSetsUsed": "{count, plural, one {# linen set} other {# linen sets}} used",
+      "kitTier": "Kit tier",
+      "kitTierOptions": {
+        "none": "No kit",
+        "basic": "Basic",
+        "extended": "Extended"
+      },
+      "kitConfirmed": "Confirmed with a photo",
+      "kitNotConfirmed": "No confirmation photo",
+      "notes": "Notes",
+      "noNotes": "No notes on this task",
+      "disputeWindow": "You can dispute until {window}",
+      "disputeAction": "Dispute",
+      "disputeReasonLabel": "Reason for dispute",
+      "disputeSending": "Sending…",
+      "disputeSubmit": "Send dispute",
+      "cancel": "Cancel",
+      "disputeError": "Couldn't send the dispute — try again",
+      "disputeSent": "We received your dispute — the ops team will review it"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "status": {
+        "draft": "Draft",
+        "issued": "Issued",
+        "partially_paid": "Partially paid",
+        "paid": "Paid",
+        "overdue": "Overdue",
+        "void": "Void"
+      },
+      "amount": "SAR {amount}, including SAR {vat} VAT"
+    },
+    "settings": {
+      "title": "Settings and team",
+      "team": "Team",
+      "billing": "Billing",
+      "manualRequest": "Manual cleaning request"
+    },
+    "rating": {
+      "title": "Partner rating",
+      "exceptionOnly": "Rating by exception only — no tired star ratings, just what's worth recording"
+    },
+    "onboarding": {
+      "steps": {
+        "connectCalendar": "Connect your booking calendar",
+        "propertyDetails": "Property details",
+        "choosePartner": "Choose your partner",
+        "confirmBilling": "Confirm billing details",
+        "done": "Ready"
+      }
+    }
+  },
+  "partner": {
+    "offers": {
+      "title": "New offers",
+      "mode": {
+        "primary": "Primary partner",
+        "backup": "Backup partner"
+      },
+      "accept": "Accept",
+      "decline": "Decline"
+    },
+    "board": {
+      "accepted": "Accepted",
+      "inProgress": "In progress",
+      "completed": "Completed",
+      "broadcastBackup": "Broadcast to backup"
+    },
+    "inventory": {
+      "title": "Inventory",
+      "kit": "Kit",
+      "onHand": "On hand",
+      "weeklyConsumption": "Weekly consumption"
+    },
+    "payouts": {
+      "title": "Payouts",
+      "paid": "Paid",
+      "pending": "Pending payout",
+      "tasksCount": "{count, plural, one {# task} other {# tasks}}",
+      "amount": "SAR {amount}"
+    },
+    "workers": {
+      "title": "Workers",
+      "lang": {
+        "ar": "Arabic",
+        "en": "English",
+        "ur": "Urdu"
+      },
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "countdown": {
+      "expiresIn": "Expires in {minutes} min",
+      "expired": "Expired"
+    },
+    "assign": {
+      "title": "Assign a worker",
+      "action": "Assign"
+    },
+    "statement": {
+      "title": "Payout statement",
+      "period": "Period",
+      "total": "Total",
+      "download": "Download statement"
+    }
+  },
+  "worker": {
+    "today": {
+      "todayTitle": "Today",
+      "tomorrowTitle": "Tomorrow",
+      "empty": "No tasks"
+    },
+    "task": {
+      "stepOf": "Step {index} of {total}",
+      "openMaps": "Open in maps",
+      "enRouteAction": "On my way",
+      "accessCodeLabel": "Access code",
+      "arrivedAction": "I've arrived",
+      "continue": "Continue",
+      "beforePhotos": "Before photos",
+      "takePhoto": "Take a photo",
+      "morePhotosNeeded": "{count, plural, one {# more photo} other {# more photos}} needed",
+      "linenRequired": "{count, plural, one {# linen set} other {# linen sets}} required",
+      "kitInstruction": "Place the kit where it belongs and take a photo",
+      "kitPhotoLabel": "Kit photo",
+      "issueInstruction": "Any problem at the property? Pick a type, or skip",
+      "issuePhotoAction": "Take a photo of the issue",
+      "skipIssue": "No issue",
+      "afterPhotos": "After photos",
+      "finished": "Task finished",
+      "uploadStatus": "Upload status",
+      "backToList": "Back to my tasks",
+      "finishAction": "Finish"
+    },
+    "checklist": {
+      "title": "Checklist",
+      "allDone": "Every item is done"
+    },
+    "linen": {
+      "setsLabel": "Number of sets"
+    },
+    "kit": {
+      "instruction": "Place the kit where it belongs and take a photo",
+      "photoLabel": "Kit photo"
+    },
+    "issue": {
+      "damage": "Damage",
+      "missing": "Missing item",
+      "heavy_soiling": "Heavy soiling",
+      "cannot_enter": "Can't get in",
+      "guest_present": "Guest present"
+    },
+    "offline": {
+      "banner": "Offline — this will upload automatically once you're back online",
+      "uploading": "Uploading…",
+      "pendingUpload": "Waiting to upload"
+    }
+  },
+  "ops": {
+    "sla": {
+      "title": "SLA board",
+      "risk": {
+        "late": "Late",
+        "at_risk": "At risk",
+        "on_track": "On track"
+      }
+    },
+    "escalations": {
+      "title": "Escalations",
+      "empty": "No open escalations"
+    },
+    "disputes": {
+      "title": "Disputes",
+      "empty": "No open disputes",
+      "decided": "Decision recorded",
+      "reasonPlaceholder": "Reason for the decision (recorded in the audit log)",
+      "decision": {
+        "approve": "Approve the report",
+        "partial_credit": "Partial credit",
+        "reclean": "Re-clean"
+      }
+    },
+    "partners": {
+      "title": "Partners",
+      "name": "Name",
+      "type": "Type",
+      "districts": "Districts",
+      "score": "Score",
+      "activeWorkers": "Active workers"
+    },
+    "kits": {
+      "title": "Kits",
+      "partner": "Partner",
+      "kit": "Kit",
+      "onHand": "On hand",
+      "weeklyConsumption": "Weekly consumption"
+    },
+    "blocks": {
+      "title": "Pending blocks",
+      "empty": "No blocks awaiting confirmation",
+      "source": {
+        "gathern": "Gathern",
+        "airbnb": "Airbnb",
+        "manual": "Manual"
+      },
+      "confirm": "Confirm",
+      "dismiss": "Dismiss",
+      "decided": "Decision recorded"
+    },
+    "audit": {
+      "title": "Audit log"
+    },
+    "overrideReason": {
+      "label": "Reason for the manual override",
+      "placeholder": "Write a clear reason — it appears in the audit log"
+    }
+  },
+  "billing": {
+    "vat": "VAT",
+    "invoice": "Invoice",
+    "creditNote": "Credit note",
+    "plan": "Plan",
+    "overage": "Overage",
+    "payg": "Pay per turnover",
+    "kit": "Kit",
+    "deepClean": "Deep clean",
+    "urgentFee": "Urgent fee"
+  },
+  "errors": {
+    "generic": "Something unexpected happened — try again",
+    "network": "Couldn't reach the server — check your connection",
+    "notFound": "That item wasn't found",
+    "unauthorized": "You don't have access to this page",
+    "validation": "Check the information you entered"
+  },
+  "landing": {
+    "nav": {
+      "wordmarkAr": "فوم ان",
+      "wordmarkEn": "FoumN",
+      "howItWorks": "How it works",
+      "pricing": "Pricing",
+      "partners": "For partners",
+      "faq": "FAQ",
+      "cta": "Join the waitlist"
+    },
+    "hero": {
+      "eyebrow": "Early access · Al Madinah",
+      "headline": "Your apartment is ready before every guest — with no phone calls",
+      "subline": "We read your booking calendar on Gathern and Airbnb, and turn every checkout into a photo-documented cleaning task, run by a fixed licensed partner",
+      "ctaPrimary": "Join the waitlist",
+      "ctaSecondary": "I run a cleaning company"
+    },
+    "cta": {
+      "heading": "Ready to try FoumN?",
+      "body": "Early access is running in two neighboring districts of Al Madinah",
+      "action": "Join the waitlist"
+    }
+  }
+}

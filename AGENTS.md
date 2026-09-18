@@ -25,8 +25,10 @@ FoumN (فوم ان) طبقة تشغيل الدوران للشقق المفروش
 
 ## البنية التقنية
 
-Kranal (Docker, Saudi Arabia 1) + Supabase مُستضاف ذاتياً (Postgres، Storage، Auth/GoTrue،
-`pg_cron`/`pg_net`) — **بلا نسخ احتياطي أو ترقية "مُدارة"، هذا مسؤوليتنا**. Next.js 16 +
+**CranL Applications** (تطبيق Next.js واحد، Dockerfile، المنفذ 80، بلا أقراص دائمة)
++ **CranL BaaS** (Supabase مُدارة بالكامل داخل المملكة: Postgres + Auth/GoTrue + Storage).
+النسخ الاحتياطي والترقيات مُدارة من كرانل. القيود والأسئلة المفتوحة في
+`infra/cranl/CONSTRAINTS.md`. Next.js 16 +
 TypeScript 5.9.3 + Tailwind 4 + Drizzle + next-intl + Zod + Serwist (PWA) + Vitest +
 Playwright + pgTAP. الإصدارات المثبّتة الدقيقة في `package.json` الجذر — لا ترفعها بدون
 قرار موثّق في `LESSONS.md`.

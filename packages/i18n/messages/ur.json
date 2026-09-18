@@ -1,1 +1,441 @@
-{}
+{
+  "common": {
+    "yes": "ہاں",
+    "no": "نہیں",
+    "today": "آج",
+    "tomorrow": "کل",
+    "loading": "لوڈ ہو رہا ہے",
+    "error": "کوئی خرابی ہوئی",
+    "retry": "دوبارہ کوشش کریں",
+    "save": "محفوظ کریں",
+    "cancel": "منسوخ کریں",
+    "actions": {
+      "save": "محفوظ کریں",
+      "cancel": "منسوخ کریں",
+      "retry": "دوبارہ کوشش کریں",
+      "confirm": "تصدیق کریں",
+      "back": "واپس",
+      "next": "اگلا",
+      "continue": "جاری رکھیں",
+      "close": "بند کریں",
+      "edit": "ترمیم کریں",
+      "delete": "حذف کریں",
+      "add": "شامل کریں",
+      "view": "دیکھیں"
+    }
+  },
+  "auth": {
+    "phone": "موبائل نمبر",
+    "otp": "تصدیقی کوڈ",
+    "verify": "تصدیق کریں",
+    "resend": "دوبارہ بھیجیں",
+    "login": {
+      "title": "لاگ ان",
+      "subtitle": "اپنا موبائل نمبر درج کریں، ہم آپ کو تصدیقی کوڈ بھیجیں گے",
+      "phoneLabel": "موبائل نمبر",
+      "phonePlaceholder": "+9665XXXXXXXX",
+      "phoneInvalid": "درست سعودی موبائل نمبر درج کریں، جو +9665 سے شروع ہو",
+      "sendOtp": "کوڈ بھیجیں",
+      "sending": "بھیجا جا رہا ہے…",
+      "otpSentTo": "ہم نے {phone} پر کوڈ بھیج دیا ہے",
+      "otpLabel": "تصدیقی کوڈ",
+      "otpPlaceholder": "••••••",
+      "otpInvalid": "یہ کوڈ درست نہیں — چھ ہندسے دوبارہ چیک کریں",
+      "verify": "تصدیق کریں اور جاری رکھیں",
+      "verifying": "تصدیق ہو رہی ہے…",
+      "changeNumber": "نمبر تبدیل کریں",
+      "errorGeneric": "یہ عمل مکمل نہیں ہوا — دوبارہ کوشش کریں"
+    }
+  },
+  "status": {
+    "scheduled": {
+      "label": "شیڈول شدہ",
+      "sentence": "یہ کام شیڈول ہو چکا ہے، ابھی تک کسی پارٹنر کو پیش نہیں کیا گیا"
+    },
+    "offered": {
+      "label": "پیش کردہ",
+      "sentence": "کام بنیادی پارٹنر کو پیش کیا گیا ہے، مقررہ وقت میں قبولیت کا انتظار ہے"
+    },
+    "accepted": {
+      "label": "قبول شدہ",
+      "sentence": "پارٹنر نے کام قبول کر لیا ہے، ورکر نے ابھی روانگی نہیں کی"
+    },
+    "en_route": {
+      "label": "راستے میں",
+      "sentence": "ورکر یونٹ کی طرف جا رہا ہے"
+    },
+    "in_progress": {
+      "label": "جاری ہے",
+      "sentence": "ورکر یونٹ میں موجود ہے اور صفائی کر رہا ہے"
+    },
+    "completed": {
+      "label": "مکمل",
+      "sentence": "ورکر نے صفائی مکمل کر لی، تصاویر ابھی اپ لوڈ ہو رہی ہوں گی"
+    },
+    "verified": {
+      "label": "تصدیق شدہ",
+      "sentence": "رپورٹ کی تصدیق ہو چکی ہے — اعتراض کی مدت بغیر کسی اعتراض کے ختم ہوئی"
+    },
+    "billed": {
+      "label": "بل شدہ",
+      "sentence": "یہ کام میزبان کو جاری کردہ انوائس میں شامل ہو گیا"
+    },
+    "escalated": {
+      "label": "متاثرہ",
+      "sentence": "کام خطرے کی حد سے تجاوز کر گیا، آپریشنز ٹیم کی مداخلت درکار ہے"
+    },
+    "cancelled": {
+      "label": "منسوخ شدہ",
+      "sentence": "یہ کام عملدرآمد سے پہلے منسوخ کر دیا گیا"
+    },
+    "disputed": {
+      "label": "زیرِ اعتراض",
+      "sentence": "میزبان نے اس رپورٹ پر اعتراض کیا ہے، آپریشنز کے فیصلے کا انتظار ہے"
+    }
+  },
+  "taskKind": {
+    "turnover": "ٹرن اوور",
+    "deep": "گہری صفائی",
+    "reclean": "دوبارہ صفائی",
+    "manual": "دستی درخواست"
+  },
+  "accessMode": {
+    "reception": "ریسیپشن",
+    "lockbox": "لاک باکس",
+    "smart_lock": "سمارٹ لاک",
+    "handover": "براہِ راست حوالگی"
+  },
+  "linenMode": {
+    "host_stock": "یونٹ میں ذخیرہ",
+    "partner_laundry": "پارٹنر کی لانڈری",
+    "none": "چادریں شامل نہیں"
+  },
+  "unitType": {
+    "studio": "اسٹوڈیو",
+    "1br": "ایک کمرہ",
+    "2br": "دو کمرے",
+    "3br": "تین کمرے"
+  },
+  "host": {
+    "today": {
+      "propertiesCount": "{count} یونٹس",
+      "coverageSummary": "آج {departures} روانگیاں اور {arrivals} آمد",
+      "allCovered": "سب کچھ پورا ہے"
+    },
+    "properties": {
+      "title": "یونٹس",
+      "partner": "پارٹنر",
+      "unitType": {
+        "studio": "اسٹوڈیو",
+        "1br": "ایک کمرہ",
+        "2br": "دو کمرے",
+        "3br": "تین کمرے"
+      }
+    },
+    "propertyDetail": {
+      "title": "یونٹ {label}",
+      "checkoutTime": "چیک آؤٹ کا وقت",
+      "checkinTime": "چیک ان کا وقت",
+      "sectionTimes": "اوقات",
+      "sectionAccess": "رسائی",
+      "accessMode": "رسائی کا طریقہ",
+      "accessModeOptions": {
+        "reception": "ریسیپشن",
+        "lockbox": "لاک باکس",
+        "smart_lock": "سمارٹ لاک",
+        "handover": "براہِ راست حوالگی"
+      },
+      "sectionLinen": "چادریں",
+      "linenMode": "چادروں کا طریقہ",
+      "linenModeOptions": {
+        "host_stock": "یونٹ میں ذخیرہ",
+        "partner_laundry": "پارٹنر کی لانڈری",
+        "none": "چادریں شامل نہیں"
+      },
+      "linenSetsOnSite": "یونٹ میں چادروں کے سیٹ",
+      "sectionKit": "کٹ",
+      "kitTier": "کٹ کا درجہ",
+      "kitTierOptions": {
+        "none": "کوئی کٹ نہیں",
+        "basic": "بنیادی",
+        "extended": "توسیع شدہ"
+      },
+      "sectionPartner": "پارٹنر",
+      "primaryPartner": "بنیادی پارٹنر",
+      "backupPartner": "متبادل پارٹنر",
+      "saving": "محفوظ ہو رہا ہے…",
+      "save": "محفوظ کریں",
+      "saved": "محفوظ ہو گیا",
+      "error": "محفوظ نہیں ہوا — دوبارہ کوشش کریں"
+    },
+    "calendar": {
+      "title": "کیلنڈر",
+      "property": "یونٹ",
+      "window": "وقت کی کھڑکی",
+      "status": "حالت"
+    },
+    "taskReport": {
+      "beforeAfter": "پہلے اور بعد",
+      "before": "پہلے",
+      "after": "بعد",
+      "checklist": "چیک لسٹ",
+      "linenAndKit": "چادریں اور کٹ",
+      "linenSetsUsed": "{count} چادروں کے سیٹ استعمال ہوئے",
+      "kitTier": "کٹ کا درجہ",
+      "kitTierOptions": {
+        "none": "کوئی کٹ نہیں",
+        "basic": "بنیادی",
+        "extended": "توسیع شدہ"
+      },
+      "kitConfirmed": "تصویر سے تصدیق شدہ",
+      "kitNotConfirmed": "تصدیقی تصویر موجود نہیں",
+      "notes": "نوٹس",
+      "noNotes": "اس کام پر کوئی نوٹ نہیں",
+      "disputeWindow": "آپ {window} تک اعتراض کر سکتے ہیں",
+      "disputeAction": "اعتراض",
+      "disputeReasonLabel": "اعتراض کی وجہ",
+      "disputeSending": "بھیجا جا رہا ہے…",
+      "disputeSubmit": "اعتراض بھیجیں",
+      "cancel": "منسوخ کریں",
+      "disputeError": "اعتراض نہیں بھیجا جا سکا — دوبارہ کوشش کریں",
+      "disputeSent": "ہمیں آپ کا اعتراض موصول ہوا — آپریشنز ٹیم اس کا جائزہ لے گی"
+    },
+    "invoices": {
+      "title": "انوائسز",
+      "status": {
+        "draft": "مسودہ",
+        "issued": "جاری شدہ",
+        "partially_paid": "جزوی ادائیگی",
+        "paid": "ادا شدہ",
+        "overdue": "تاخیر شدہ",
+        "void": "کالعدم"
+      },
+      "amount": "{amount} ریال، بشمول {vat} ریال ویٹ"
+    },
+    "settings": {
+      "title": "سیٹنگز اور ٹیم",
+      "team": "ٹیم",
+      "billing": "بلنگ",
+      "manualRequest": "دستی صفائی کی درخواست"
+    },
+    "rating": {
+      "title": "پارٹنر ریٹنگ",
+      "exceptionOnly": "صرف استثنائی صورتوں میں ریٹنگ — تھکے ہوئے ستارے نہیں، صرف وہ جو ریکارڈ کے قابل ہو"
+    },
+    "onboarding": {
+      "steps": {
+        "connectCalendar": "بکنگ کیلنڈر جوڑیں",
+        "propertyDetails": "یونٹ کی تفصیلات",
+        "choosePartner": "پارٹنر منتخب کریں",
+        "confirmBilling": "بلنگ کی تفصیلات کی تصدیق کریں",
+        "done": "تیار"
+      }
+    }
+  },
+  "partner": {
+    "offers": {
+      "title": "نئی پیشکشیں",
+      "mode": {
+        "primary": "بنیادی پارٹنر",
+        "backup": "متبادل پارٹنر"
+      },
+      "accept": "قبول کریں",
+      "decline": "مسترد کریں"
+    },
+    "board": {
+      "accepted": "قبول شدہ",
+      "inProgress": "جاری ہے",
+      "completed": "مکمل",
+      "broadcastBackup": "متبادل کو بھیجیں"
+    },
+    "inventory": {
+      "title": "انوینٹری",
+      "kit": "کٹ",
+      "onHand": "دستیاب",
+      "weeklyConsumption": "ہفتہ وار استعمال"
+    },
+    "payouts": {
+      "title": "ادائیگیاں",
+      "paid": "ادا شدہ",
+      "pending": "ادائیگی زیرِ التوا",
+      "tasksCount": "{count} کام",
+      "amount": "{amount} ریال"
+    },
+    "workers": {
+      "title": "ورکرز",
+      "lang": {
+        "ar": "عربی",
+        "en": "انگریزی",
+        "ur": "اردو"
+      },
+      "active": "فعال",
+      "inactive": "غیر فعال"
+    },
+    "countdown": {
+      "expiresIn": "مہلت {minutes} منٹ میں ختم ہو گی",
+      "expired": "مہلت ختم"
+    },
+    "assign": {
+      "title": "ورکر مقرر کریں",
+      "action": "مقرر کریں"
+    },
+    "statement": {
+      "title": "ادائیگی کا گوشوارہ",
+      "period": "مدت",
+      "total": "کل رقم",
+      "download": "گوشوارہ ڈاؤن لوڈ کریں"
+    }
+  },
+  "worker": {
+    "today": {
+      "todayTitle": "آج",
+      "tomorrowTitle": "کل",
+      "empty": "کوئی کام نہیں"
+    },
+    "task": {
+      "stepOf": "مرحلہ {index} از {total}",
+      "openMaps": "نقشے میں کھولیں",
+      "enRouteAction": "میں راستے میں ہوں",
+      "accessCodeLabel": "رسائی کوڈ",
+      "arrivedAction": "میں پہنچ گیا",
+      "continue": "جاری رکھیں",
+      "beforePhotos": "پہلے کی تصاویر",
+      "takePhoto": "تصویر لیں",
+      "morePhotosNeeded": "مزید {count} تصاویر درکار ہیں",
+      "linenRequired": "{count} چادروں کے سیٹ درکار ہیں",
+      "kitInstruction": "کٹ کو اس کی جگہ رکھیں اور تصویر لیں",
+      "kitPhotoLabel": "کٹ کی تصویر",
+      "issueInstruction": "کیا جگہ پر کوئی مسئلہ ہے؟ قسم منتخب کریں، یا نظرانداز کریں",
+      "issuePhotoAction": "مسئلے کی تصویر لیں",
+      "skipIssue": "کوئی مسئلہ نہیں",
+      "afterPhotos": "بعد کی تصاویر",
+      "finished": "کام مکمل ہوا",
+      "uploadStatus": "اپ لوڈ کی حالت",
+      "backToList": "میرے کاموں کی فہرست پر واپس",
+      "finishAction": "مکمل کریں"
+    },
+    "checklist": {
+      "title": "چیک لسٹ",
+      "allDone": "تمام مدات مکمل ہو گئیں"
+    },
+    "linen": {
+      "setsLabel": "سیٹوں کی تعداد"
+    },
+    "kit": {
+      "instruction": "کٹ کو اس کی جگہ رکھیں اور تصویر لیں",
+      "photoLabel": "کٹ کی تصویر"
+    },
+    "issue": {
+      "damage": "نقصان",
+      "missing": "کمی",
+      "heavy_soiling": "شدید گندگی",
+      "cannot_enter": "داخل نہیں ہو سکتا",
+      "guest_present": "مہمان موجود ہے"
+    },
+    "offline": {
+      "banner": "آف لائن — انٹرنیٹ بحال ہوتے ہی خودکار اپ لوڈ ہو جائے گا",
+      "uploading": "اپ لوڈ ہو رہا ہے…",
+      "pendingUpload": "اپ لوڈ کا انتظار ہے"
+    }
+  },
+  "ops": {
+    "sla": {
+      "title": "ایس ایل اے بورڈ",
+      "risk": {
+        "late": "تاخیر شدہ",
+        "at_risk": "خطرے میں",
+        "on_track": "وقت پر"
+      }
+    },
+    "escalations": {
+      "title": "ایسکلیشنز",
+      "empty": "کوئی کھلی ایسکلیشن نہیں"
+    },
+    "disputes": {
+      "title": "اعتراضات",
+      "empty": "کوئی کھلا اعتراض نہیں",
+      "decided": "فیصلہ درج ہو گیا",
+      "reasonPlaceholder": "فیصلے کی وجہ (آڈٹ لاگ میں محفوظ ہو گی)",
+      "decision": {
+        "approve": "رپورٹ کی منظوری",
+        "partial_credit": "جزوی کریڈٹ",
+        "reclean": "دوبارہ صفائی"
+      }
+    },
+    "partners": {
+      "title": "پارٹنرز",
+      "name": "نام",
+      "type": "قسم",
+      "districts": "علاقے",
+      "score": "اسکور",
+      "activeWorkers": "فعال ورکرز"
+    },
+    "kits": {
+      "title": "کٹس",
+      "partner": "پارٹنر",
+      "kit": "کٹ",
+      "onHand": "دستیاب",
+      "weeklyConsumption": "ہفتہ وار استعمال"
+    },
+    "blocks": {
+      "title": "زیرِ التوا بلاکس",
+      "empty": "تصدیق کے منتظر کوئی بلاک نہیں",
+      "source": {
+        "gathern": "جاذرن",
+        "airbnb": "Airbnb",
+        "manual": "دستی"
+      },
+      "confirm": "تصدیق کریں",
+      "dismiss": "نظرانداز کریں",
+      "decided": "فیصلہ درج ہو گیا"
+    },
+    "audit": {
+      "title": "آڈٹ لاگ"
+    },
+    "overrideReason": {
+      "label": "دستی تبدیلی کی وجہ",
+      "placeholder": "واضح وجہ لکھیں — یہ آڈٹ لاگ میں ظاہر ہو گی"
+    }
+  },
+  "billing": {
+    "vat": "ویٹ",
+    "invoice": "انوائس",
+    "creditNote": "کریڈٹ نوٹ",
+    "plan": "پلان",
+    "overage": "اضافی استعمال",
+    "payg": "فی ٹرن اوور ادائیگی",
+    "kit": "کٹ",
+    "deepClean": "گہری صفائی",
+    "urgentFee": "ہنگامی فیس"
+  },
+  "errors": {
+    "generic": "کوئی غیر متوقع خرابی ہوئی — دوبارہ کوشش کریں",
+    "network": "سرور سے رابطہ نہیں ہو سکا — انٹرنیٹ چیک کریں",
+    "notFound": "یہ چیز نہیں ملی",
+    "unauthorized": "آپ کو اس صفحے تک رسائی نہیں ہے",
+    "validation": "درج کردہ معلومات چیک کریں"
+  },
+  "landing": {
+    "nav": {
+      "wordmarkAr": "فوم ان",
+      "wordmarkEn": "FoumN",
+      "howItWorks": "یہ کیسے کام کرتا ہے",
+      "pricing": "قیمت",
+      "partners": "پارٹنرز کے لیے",
+      "faq": "سوالات",
+      "cta": "ویٹنگ لسٹ میں شامل ہوں"
+    },
+    "hero": {
+      "eyebrow": "ابتدائی رسائی · المدینہ منورہ",
+      "headline": "آپ کا اپارٹمنٹ ہر مہمان سے پہلے تیار — بغیر ایک بھی فون کال کے",
+      "subline": "ہم آپ کا بکنگ کیلنڈر جاذرن اور Airbnb سے پڑھتے ہیں، اور ہر چیک آؤٹ کو ایک مصدقہ، تصویری صفائی کے کام میں بدل دیتے ہیں، جو ایک مستقل لائسنس یافتہ پارٹنر انجام دیتا ہے",
+      "ctaPrimary": "ویٹنگ لسٹ میں شامل ہوں",
+      "ctaSecondary": "میں صفائی کمپنی چلاتا ہوں"
+    },
+    "cta": {
+      "heading": "فوم ان آزمانے کے لیے تیار ہیں؟",
+      "body": "ابتدائی رسائی المدینہ منورہ کے دو ملحقہ علاقوں میں جاری ہے",
+      "action": "ویٹنگ لسٹ میں شامل ہوں"
+    }
+  }
+}

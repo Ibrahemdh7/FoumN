@@ -69,10 +69,18 @@ export function formatDateTime(
   const { toArabicNumerals, ...intlOptions } = options ?? {};
   const date = value instanceof Date ? value : new Date(value);
   const tag = tagWithNumbering(locale, toArabicNumerals ?? false);
+  // `dateStyle`/`timeStyle` cannot be combined with component options
+  // (hour, minute, day, month, year, ...) per the Intl spec, so the
+  // "medium date + short time" default only applies when the caller
+  // specified nothing at all — any explicit option (component or style)
+  // is trusted as-is and never mixed with a default we invent here.
+  const hasAnyOption = Object.keys(intlOptions).length > 0;
+  const defaults: Intl.DateTimeFormatOptions = hasAnyOption
+    ? {}
+    : { dateStyle: "medium", timeStyle: "short" };
   return new Intl.DateTimeFormat(tag, {
     timeZone: RIYADH_TZ,
-    dateStyle: intlOptions.dateStyle ?? (intlOptions.hour || intlOptions.minute ? undefined : "medium"),
-    timeStyle: intlOptions.timeStyle,
+    ...defaults,
     ...intlOptions,
   }).format(date);
 }

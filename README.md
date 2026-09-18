@@ -59,7 +59,8 @@ pnpm dev                  # run all apps in dev mode (turbo)
 | postgres                | 3.4.9   | next-intl             | 4.14.5   |
 | zod                     | 4.6.5   | react-hook-form       | 7.88.0   |
 | vitest                  | 4.1.11  | @playwright/test      | 1.63.0   |
-| serwist / @serwist/next | 9.5.12  | better-auth           | 1.7.5    |
+| serwist / @serwist/next | 9.5.12  | @supabase/supabase-js | 2.116.0  |
+| @supabase/ssr           | 0.12.7  | —                     | —        |
 | ical.js                 | 2.2.1   | turbo                 | 2.10.13  |
 | eslint                  | 9.39.5  | typescript-eslint     | 8.70.0   |
 | prettier                | 3.9.8   | lucide-react          | 1.47.0   |
