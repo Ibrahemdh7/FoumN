@@ -110,6 +110,22 @@ pnpm --filter @foumn/landing build # بناء الإنتاج — مُتحقَّ�
 
 المرجع الكامل: [`DESIGN.md`](./DESIGN.md).
 
+### الوكيل المسؤول عن هذه الصفحة
+
+| الدور | الوكيل | لماذا |
+|---|---|---|
+| **المالك الأساسي** | [`design-persona-walkthrough`](./.claude/agents/design/design-persona-walkthrough.md) | عمل هذه الصفحة الوحيد هو **التحويل**. هذا الوكيل يتقمّص الشخصية ويمشي الصفحة تمريرةً تمريرة، ثم يُخرج تقرير CRO على LIFT وCialdini وFogg. وشخصياتنا مكتوبة أصلاً في `DESIGN.md` — فالمطابقة مباشرة |
+| مراجعة بصرية | [`design-ui-finish-gate-reviewer`](./.claude/agents/design/design-ui-finish-gate-reviewer.md) | يمسك الواجهة «العامة القابلة للتبديل» قبل الإطلاق، ويتحقق من انضباط الرموز وقواعد RTL |
+| النصوص | [`marketing-content-creator`](./.claude/agents/business/marketing-content-creator.md) | صياغة `src/content/ar.ts` ورسائل الإطلاق |
+| التنفيذ | [`engineering-frontend-developer`](./.claude/agents/engineering/engineering-frontend-developer.md) | يطبّق ما تؤكّده المراجعات |
+| السرد البصري | [`design-visual-storyteller`](./.claude/agents/design/design-visual-storyteller.md) | قسم `Evidence` تحديداً — «من التسجيل إلى الفاتورة» |
+
+**كيف تُشغّلهم:** المراجعة تُجرى بشخصيتين اثنتين لا واحدة — **أبو فهد** (مضيف 4 وحدات،
+عنده عامل يثق به أصلاً) و**أحمد** (مدير شركة تنظيف يوزّع من سيارته). الصفحة تجنّد
+الطرفين، فمراجعتها بعين المضيف وحده تترك نصف جمهورها بلا فحص.
+
+الإطلاق بقوة **Sonnet 5 · Effort High**.
+
 ### النشر
 
 تُنشر كـ **CranL Application** مستقلة عن تطبيق المنتج:
