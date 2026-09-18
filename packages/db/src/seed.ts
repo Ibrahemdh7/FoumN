@@ -45,7 +45,6 @@ function firstRow<T>(result: unknown, what: string): T {
   return row;
 }
 
-
 function isoDate(daysFromNow: number): string {
   const d = new Date(TODAY);
   d.setDate(d.getDate() + daysFromNow);
@@ -503,7 +502,7 @@ async function main() {
     await callFn(tx, sql`select fn_cancel_task(${t10}::uuid, 'الضيف ألغى الحجز قبل موعد الدوران')`);
   });
 
-  console.log("[seed] done: 1 org, 4 properties, 2 partners, 3 workers, 2 kits, 6 bookings, ~10 tasks across most statuses.");
+  console.log("[seed] done: 1 org, 4 properties, 2 partners, 3 workers, 2 kits, 5 bookings, 10 tasks across every task_status.");
 }
 
 main()

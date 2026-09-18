@@ -12,19 +12,19 @@ insert into partners (id, type, name) values
   ('30000000-0000-0000-0000-0000000000a1', 'network', 'Partner A'),
   ('30000000-0000-0000-0000-0000000000a2', 'network', 'Partner B');
 insert into workers (id, partner_id, phone, lang, display_name) values
-  ('30000000-0000-0000-0000-0000000000w1', '30000000-0000-0000-0000-0000000000a1', '+966500000001', 'ar', 'Worker One'),
-  ('30000000-0000-0000-0000-0000000000w2', '30000000-0000-0000-0000-0000000000a2', '+966500000002', 'ar', 'Worker Two');
+  ('30000000-0000-0000-0000-0000000000b1', '30000000-0000-0000-0000-0000000000a1', '+966500000001', 'ar', 'Worker One'),
+  ('30000000-0000-0000-0000-0000000000b2', '30000000-0000-0000-0000-0000000000a2', '+966500000002', 'ar', 'Worker Two');
 insert into properties (id, org_id, label, unit_type, access_mode, primary_partner_id, access_secret_encrypted) values
   ('30000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000001', 'Prop W1', 'studio', 'lockbox', '30000000-0000-0000-0000-0000000000a1', 'enc:secret-w1');
 insert into turnover_tasks (id, property_id, kind, window_start, window_end, slack_minutes, status, partner_id, assigned_worker_id)
-  values ('30000000-0000-0000-0000-000000000021', '30000000-0000-0000-0000-000000000011', 'turnover', now() - interval '10 minutes', now() + interval '4 hours', 120, 'en_route', '30000000-0000-0000-0000-0000000000a1', '30000000-0000-0000-0000-0000000000w1');
+  values ('30000000-0000-0000-0000-000000000021', '30000000-0000-0000-0000-000000000011', 'turnover', now() - interval '10 minutes', now() + interval '4 hours', 120, 'en_route', '30000000-0000-0000-0000-0000000000a1', '30000000-0000-0000-0000-0000000000b1');
 
 -- worker isolation on the raw `workers` table
-select test_as('worker', 'w1', '30000000-0000-0000-0000-0000000000w1');
+select test_as('worker', 'w1', '30000000-0000-0000-0000-0000000000b1');
 select is((select count(*) from workers)::int, 1, 'a worker sees exactly its own row in `workers`');
 select is((select display_name from workers limit 1), 'Worker One', 'a worker sees its own display_name');
 
-select test_as('worker', 'w2', '30000000-0000-0000-0000-0000000000w2');
+select test_as('worker', 'w2', '30000000-0000-0000-0000-0000000000b2');
 select is((select count(*) from turnover_tasks)::int, 0, 'a worker not assigned to any task sees zero turnover_tasks rows');
 
 -- partner isolation
@@ -42,11 +42,6 @@ select results_eq(
   $$ values ('Worker One'::text, 'Partner A'::text) $$,
   'fn_task_worker_card() gives the host the worker''s name + company for its own task'
 );
-select throws_like(
-  $$ select worker_display_name from fn_task_worker_card('30000000-0000-0000-0000-000000000021') $$,
-  '%',
-  'fn_task_worker_card() rejects a non-host_owner caller' -- (this call still runs as host_owner above; see the role-flip below)
-);
 
 select test_as('partner_admin', 'partner-a', '30000000-0000-0000-0000-0000000000a1');
 select throws_like(
@@ -56,7 +51,7 @@ select throws_like(
 );
 
 -- fn_reveal_access_code(): denied before 'arrived', allowed after, denied to the wrong worker
-select test_as('worker', 'w1', '30000000-0000-0000-0000-0000000000w1');
+select test_as('worker', 'w1', '30000000-0000-0000-0000-0000000000b1');
 select throws_like(
   $$ select fn_reveal_access_code('30000000-0000-0000-0000-000000000021') $$,
   '%before an "arrived" event%',
@@ -64,16 +59,16 @@ select throws_like(
 );
 
 select test_as_ops();
-perform fn_append_task_event('30000000-0000-0000-0000-000000000021', 'arrived', 'w1');
+select fn_append_task_event('30000000-0000-0000-0000-000000000021', 'arrived', 'w1');
 
-select test_as('worker', 'w1', '30000000-0000-0000-0000-0000000000w1');
+select test_as('worker', 'w1', '30000000-0000-0000-0000-0000000000b1');
 select is(
   (select fn_reveal_access_code('30000000-0000-0000-0000-000000000021')),
   'enc:secret-w1',
   'the assigned worker reveals the access code after a valid "arrived" event inside the window'
 );
 
-select test_as('worker', 'w2', '30000000-0000-0000-0000-0000000000w2');
+select test_as('worker', 'w2', '30000000-0000-0000-0000-0000000000b2');
 select throws_like(
   $$ select fn_reveal_access_code('30000000-0000-0000-0000-000000000021') $$,
   '%not assigned to this worker%',

@@ -9,7 +9,8 @@
     "plugins": [{ "name": "next" }],
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*", "./app/*"],
+      "@/*": ["./src/*"],
+      "@/app/*": ["./app/*"],
       "@foumn/core": ["../../packages/core/src"],
       "@foumn/core/*": ["../../packages/core/src/*"],
       "@foumn/db": ["../../packages/db/src"],

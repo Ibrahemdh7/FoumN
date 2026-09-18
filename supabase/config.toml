@@ -1,0 +1,58 @@
+# Supabase CLI — التطوير المحلي لفوم ان
+# `supabase start` يشغّل Postgres + Storage + Studio محلياً.
+# يحلّ محل خدمة postgres في docker-compose.yml (التي تبقى لـ CI فقط).
+#
+# ملاحظة مهمة: فوم ان لا يستخدم Supabase Auth ولا PostgREST.
+# المصادقة عبر better-auth برمز OTP من بوابة رسائل سعودية (Unifonic/Msegat)،
+# لأن مزوّدي الرسائل الدوليين تُرشَّح رسائلهم للأرقام السعودية بلا اسم مرسل
+# مسجّل — وهذا هو الاكتشاف H9/C9 في وثيقة المنتج.
+# العزل عبر سياسات RLS الخاصة بنا + set_config('app.role'/'app.user_id'/'app.org_id')
+# داخل كل معاملة، لا عبر auth.uid().
+
+project_id = "foumn"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.pooler]
+enabled = true
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 20
+max_client_conn = 100
+
+[studio]
+enabled = true
+port = 54323
+
+[inbucket]
+enabled = false
+
+[storage]
+enabled = true
+# 5 ميجابايت يكفي لصورة مضغوطة على الجهاز (~300KB) بهامش واسع
+file_size_limit = "5MiB"
+
+[storage.buckets.task-photos]
+public = false
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/jpeg", "image/webp", "image/png"]
+
+# Supabase Auth معطّل عمداً — انظر الملاحظة أعلاه.
+[auth]
+enabled = false
+
+[analytics]
+enabled = false
+
+[edge_runtime]
+enabled = false

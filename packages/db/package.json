@@ -16,7 +16,8 @@
     "seed": "tsx src/seed.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "supabase:migrations": "node scripts/supabase-migrations.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2",

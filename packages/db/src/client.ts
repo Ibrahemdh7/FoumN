@@ -24,13 +24,40 @@ function connectionString(): string {
   return url;
 }
 
+/**
+ * Supabase exposes three ports and they are NOT interchangeable for us:
+ *
+ *  - `:5432` direct            — full Postgres, session-level features, IPv6 only
+ *                                (or the paid IPv4 add-on). Use for migrations,
+ *                                `drizzle-kit`, seeds and pgTAP.
+ *  - `:6543` transaction pooler — Supavisor in transaction mode. The right choice
+ *                                for serverless/edge request paths, BUT prepared
+ *                                statements must be disabled, and anything that
+ *                                relies on session state outside a transaction
+ *                                breaks.
+ *  - `:5432` session pooler     — Supavisor in session mode, IPv4 friendly.
+ *
+ * `withRole()` sets its GUCs with `set_config(..., true)` — transaction-local —
+ * so the transaction pooler is safe: the role/identity dies with the COMMIT and
+ * can never leak into the next request that borrows the same backend. A plain
+ * `SET` (session-local) would leak across tenants here; that is why the helper
+ * below is the only sanctioned entry point.
+ */
+function isTransactionPooler(url: string): boolean {
+  return url.includes(":6543") || /[?&]pgbouncer=true/.test(url);
+}
+
 /** Lazily-created shared postgres.js pool — never call this directly from request code, use `withRole`/`withOps`. */
 function client(): Sql {
   if (!_client) {
-    _client = postgres(connectionString(), {
+    const url = connectionString();
+    _client = postgres(url, {
       max: Number(process.env.DATABASE_POOL_MAX ?? 10),
       idle_timeout: 20,
       connect_timeout: 10,
+      // PgBouncer/Supavisor transaction mode cannot carry named prepared
+      // statements across pooled backends — postgres.js must send plain queries.
+      prepare: !isTransactionPooler(url),
     });
   }
   return _client;
