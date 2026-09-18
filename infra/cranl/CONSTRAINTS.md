@@ -1,70 +1,104 @@
-# قيود منصة كرانل (CranL) — وأثرها على معمارية فوم ان
+# منصة كرانل (CranL) — منتجاتها وقيودها وأثرها على فوم ان
 
-> **مصدر هذه الحقائق:** لم أستطع قراءة `docs.cranl.com` — بروكسي الخروج في
-> جلستي يردّ `HTTP/1.1 403 Forbidden` على `CONNECT` (النطاق موجود ويُحلّ؛ الحجب
-> سياسة منظمة، ولم ألتفّ حوله). فاستخرجتها من **نشر حقيقي موثّق** على كرانل:
-> [`code92-dev/jadawel_cranl`](https://github.com/code92-dev/jadawel_cranl) —
-> ملفا `docs/DEPLOY_CRANL.md` و `cranl_fix.md`، مؤرّخان أغسطس–سبتمبر 2026.
->
-> ⚠️ **هذه تجربة فريق واحد، لا توثيق رسمي.** قد تختلف بالخطة، وقد تكون كرانل
-> أضافت ميزات بعدها. أكّدها من `docs.cranl.com` قبل اعتماد أي قرار معماري عليها.
+> **تحديث 2026-09-18:** كرانل أطلقت **BaaS** — Supabase مُدارة بالكامل داخل
+> المملكة. هذا يغيّر المعمارية جذرياً نحو الأبسط. اقرأ القسم التالي أولاً.
 
-## الحقائق
+## كرانل منتجان مختلفان — لا تخلط بينهما
 
-| # | الحقيقة | المصدر |
+| | **Applications** | **BaaS** |
 |---|---|---|
-| 1 | **لا يوجد Docker Compose.** معالج التطبيق الجديد يعرض **Railpack** (اكتشاف تلقائي) أو **Dockerfile** فقط | `cranl_fix.md`: «It offers Railpack (auto-detect) and Dockerfile as build types — no Docker Compose» |
-| 2 | **لا أقراص دائمة.** كل ما يُكتب داخل الحاوية يضيع مع كل إعادة نشر | `DEPLOY_CRANL.md`: «No persistent volume. Anything written inside the container is lost on redeploy» |
-| 3 | **4 غيغابايت ذاكرة لكل تطبيق على خطة Pro** — بناء Next الثقيل قد يفشل بـ OOM | `cranl_fix.md`: «its Pro plan gives 4 GB per app» |
-| 4 | **قواعد بيانات مُدارة**: New → Database → Postgres / Redis. **إصدار Postgres 16** | `deploy/all-in-one/Dockerfile`: «CranL provides Postgres 16 externally» |
-| 5 | **تخزين كائنات من كرانل في الرياض (Saudi-4)، متوافق مع S3** — ووُصف بأنه «الخيار الوحيد داخل البلد» | `cranl_fix.md`: «CranL object storage \| Riyadh / Saudi-4 \| The only in-country option» |
-| 6 | **كرانل تُنهي TLS** وتوجّه إلى الحاوية مباشرة — لا Traefik ولا شبكة بروكسي خارجية | `DEPLOY_CRANL.md` |
-| 7 | **`PORT` محجوز ومحقون = 80**، ولوحة التحكم ترفض استبداله | `DEPLOY_CRANL.md` §4 |
-| 8 | **نوع البناء والفرع يُحدَّدان عند الإنشاء فقط** — لا واجهة تعديل ولا API؛ التغيير يعني تطبيقاً جديداً | `DEPLOY_CRANL.md` §3 |
-| 9 | مناطق **Saudi-4 / Saudi-5 (الرياض)**، ونطاقات افتراضية `*.cranl.net` | كلا الملفين |
-| 10 | النشر من **مستودع GitHub + فرع**؛ النمط العملي: بناء الصورة على GitHub Actions ثم `Dockerfile` جذري من سطر واحد يسحبها من GHCR | `DEPLOY_CRANL.md` §1 |
+| ما هو | تشغيل صورتك/كودك | Supabase أو Convex مُدارة |
+| البناء | Railpack أو Dockerfile — **لا Docker Compose** | لا يوجد بناء — «no server to run» |
+| التخزين الدائم | **لا أقراص دائمة** | مُدار بالكامل |
+| الذاكرة | 4 غيغابايت لكل تطبيق (Pro) | غير منطبق |
+| إقامة البيانات | منطقة تختارها | **«Full data residency»** |
+| الصيانة | علينا | **«Fully managed by CranL»** |
+| التكلفة | ضمن الخطة | **«Included in your plan, with no extra fees»** |
 
-## الأثر على فوم ان — ما يسقط وما يبقى
+قيود «لا Compose / لا أقراص» في الجدول أعلاه تخصّ **Applications فقط**. كانت
+هي التي أسقطت خطة الاستضافة الذاتية — و**BaaS يتجاوزها كلها**.
 
-### ❌ يسقط: `infra/supabase/docker-compose.yml` كما هو
+## BaaS — ما نعرفه
 
-الحزمة التي بنيتها (4 خدمات + قرصان دائمان) **لا تعمل على كرانل**: لا Compose
-ولا أقراص دائمة. تبقى صالحة **للتطوير المحلي فقط** — وهي مفيدة هناك فعلاً.
+المصدر: إعلان [@Cranlcom](https://x.com/Cranlcom) الرسمي (31 يوليو 2026، حساب
+موثّق) ولقطة من `app.cranl.com/dashboard/baas`:
 
-### ✅ يبقى بلا تغيير
+- **Backend as a Service** — «A managed Supabase or Convex backend — no server to run»
+- خيار **Supabase**: «Postgres database with auth, storage, and auto-generated REST & realtime APIs»
+- «We'll provision a **dedicated instance** and assign it a domain automatically»
+- **«Provisioning takes about 3–5 minutes»**
+- «The subdomain is generated automatically and **can't be changed**»
+- من نصّ الإعلان: **«deploy your Backend service in any region you choose»**
+- لوحة التحكم تعرض كذلك: Applications · Storage · CDN · Sandbox · Emails · GitHub · Projects
 
-- `packages/db` كله: 31 جدولاً، 81 سياسة RLS، دوال الانتقال، الـ triggers.
-  كلها Postgres قياسي ⇒ تعمل على Postgres 16 المُدار من كرانل.
-- `packages/core` و `packages/ui` و `apps/web` و `apps/landing`.
-- الافتراض **A10**: التطبيق (Saudi-5) وقاعدة البيانات والتخزين (Saudi-4/الرياض)
-  كلها داخل المملكة.
+## المعمارية بعد BaaS
 
-### ⚠️ يحتاج تعديلاً
+```
+GitHub (main)
+  └─► GitHub Actions: بناء صورة Next.js  ──►  GHCR
+        └─► CranL Application (Dockerfile، المنفذ 80، منطقة سعودية)
+              └─► CranL BaaS · Supabase مُدارة (منطقة سعودية)
+                    ├── Postgres  ← 31 جدولاً · 81 سياسة RLS · الدوال · triggers
+                    ├── Auth (GoTrue)  ← رقم جوال + OTP عبر بوابة سعودية
+                    └── Storage  ← صور المهام، روابط موقّعة قصيرة العمر
+```
 
-| البند | المشكلة | الحل |
+**تطبيق واحد + خلفية مُدارة واحدة.** لا Compose، لا أقراص، لا Kong، لا خدمات
+نصونها بأنفسنا.
+
+## ماذا يعني هذا لقرارات الوثيقة
+
+| القرار | الحالة الآن |
+|---|---|
+| **A10** — كل شيء داخل المملكة | ✅ **قائم**. «Full data residency» + منطقة نختارها |
+| **C17** — رفض الاستضافة الذاتية: «عشر خدمات يصونها شخصان بلا نسخ احتياطي مُدار ولا ترقيات» | ✅ **الاعتراض يسقط** — لأننا لم نعد نستضيف ذاتياً. «Fully managed by CranL» |
+| **H9/C9** — رفض مزوّدي الرسائل الدوليين | ⚠️ يتوقف على إتاحة Send SMS Hook في لوحة BaaS — سؤال مفتوح رقم 2 أدناه |
+| قرار المؤسس: **Supabase Auth** | ✅ صار الخيار الطبيعي، لا عبئاً إضافياً |
+
+## أثره على ما بنيناه
+
+| الملف | المصير |
+|---|---|
+| `packages/db` (31 جدولاً، 81 سياسة، الدوال، triggers) | ✅ **يبقى كما هو** — Postgres قياسي |
+| `apps/web` بما فيه Supabase Auth و Storage | ✅ **يبقى كما هو** |
+| `infra/supabase/docker-compose.yml` | ↘️ **للتطوير المحلي فقط**. الإنتاج على BaaS |
+| `infra/supabase/backup/` | ↘️ من *إلزامي* إلى **دفاع في العمق** — النسخ صارت مُدارة، لكن نسخة منطقية خاصة تبقى ممارسة سليمة |
+| `sql/060_cron_schedules.sql` | ⚠️ يتوقف على إتاحة `pg_cron` — سؤال مفتوح رقم 3 |
+
+## أسئلة مفتوحة — تحتاج `docs.cranl.com` أو لوحة BaaS
+
+مرتّبة بالأهمية. الأول **حاسم**: إن لم يتوفر اتصال Postgres مباشر، فمعمارية
+`packages/db` كلها (Drizzle + `SET LOCAL` + RLS) تحتاج إعادة نظر.
+
+1. 🔴 **هل تُعطي BaaS سلسلة اتصال Postgres مباشرة** (`postgresql://…:5432/postgres`)؟
+   نحتاجها لـ Drizzle وللمعاملات التي تفتح `app.role`/`app.user_id`/`app.org_id`.
+   (Supabase الحقيقية تعطيها؛ يلزم التأكيد أن كرانل تكشفها.)
+2. 🔴 **هل يمكن ضبط Send SMS Hook** في GoTrue لتوجيه OTP إلى Unifonic/Msegat؟
+   بدونها يعود اكتشاف H9/C9: رسائل دولية تُرشَّح للأرقام السعودية.
+3. 🟠 هل `pg_cron` و `pg_net` متاحان؟ إن لا، الجدولة عبر GitHub Actions مجدولة
+   تنادي `/api/cron/*` بـ `CRON_SECRET` (الملف يتخطّى نفسه بـ NOTICE أصلاً).
+4. 🟠 إصدار Postgres في BaaS؟ (Applications يصاحبها Postgres **16** مُدار)
+5. 🟠 **نطاق مخصّص** — النطاق الفرعي «لا يمكن تغييره»؛ هل يمكن ربط
+   `api.foumn.sa`؟ يؤثر على `API_EXTERNAL_URL` وروابط إعادة التوجيه.
+6. 🟡 النسخ الاحتياطي و PITR: ما التواتر؟ وكيف نستعيد؟ وهل نستطيع تصدير نسخة خاصة؟
+7. 🟡 المناطق السعودية المتاحة لـ BaaS تحديداً (Applications: Saudi-4 / Saudi-5)
+8. 🟡 الحدود: حجم القاعدة، الاتصالات المتزامنة، سعة التخزين
+
+---
+
+## ملحق: قيود Applications (للرجوع)
+
+هذه تخصّ تطبيق Next.js نفسه، لا BaaS. المصدر: نشر حقيقي موثّق —
+[`code92-dev/jadawel_cranl`](https://github.com/code92-dev/jadawel_cranl)،
+`docs/DEPLOY_CRANL.md` و `cranl_fix.md` (أغسطس–سبتمبر 2026). تجربة فريق واحد،
+لا توثيق رسمي.
+
+| # | القيد | الأثر على فوم ان |
 |---|---|---|
-| `sql/060_cron_schedules.sql` | `pg_cron`/`pg_net` يحتاجان `shared_preload_libraries` عند إقلاع Postgres — غير متاح غالباً على قاعدة مُدارة | جدولة خارجية: GitHub Actions مجدولة تنادي `/api/cron/*` بـ `CRON_SECRET`. الملف يتخطّى نفسه بـ NOTICE أصلاً، فلا يكسر شيئاً |
-| إصدار Postgres | بنيتُ على 17 (`config.toml` و compose) | المواءمة على **16** لمطابقة الإنتاج |
-| Supabase Storage | `STORAGE_BACKEND=file` يحتاج قرصاً دائماً | `STORAGE_BACKEND=s3` نحو تخزين كرانل في الرياض ⇒ الخدمة تصبح بلا حالة |
-| `Dockerfile` | يجب أن يخدم على المنفذ **80** لا 3000 | تعديل الجذري |
-| بناء Next | قد يتجاوز 4 غيغابايت | البناء على GitHub Actions ثم سحب الصورة |
-
-## السؤال المعماري المفتوح: أين تعيش المصادقة؟
-
-GoTrue **بلا حالة** (تخزّن في Postgres)، فيمكن نشرها كتطبيق كرانل ثانٍ. لكن ذلك
-يعني تطبيقين على الأقل (+ Storage ثالث إن أردنا واجهة Supabase Storage)، ويحتاج
-إنشاء مخطط `auth` ودور `supabase_auth_admin` يدوياً داخل القاعدة المُدارة.
-
-البديل: مصادقة داخل التطبيق (ما كانت عليه قبل قرار 2026-09-18) ⇒ تطبيق واحد.
-القرار للمؤسس — انظر `PROGRESS.md`.
-
-## ما زال مجهولاً (يحتاج `docs.cranl.com`)
-
-1. هل تتوفر أقراص دائمة على خطة أعلى من Pro؟
-2. هل تدعم قاعدة كرانل المُدارة امتدادات (`pg_cron`, `pg_net`, `pgcrypto`)؟
-3. هل يمكن ضبط معاملات إقلاع Postgres؟
-4. هل تتخاطب تطبيقات كرانل داخلياً بالاسم، أم عبر الإنترنت العام فقط؟
-5. جدولة (cron) على مستوى المنصة؟
-6. حدود الذاكرة/المعالج على الخطط الأعلى، والأسعار.
-7. سعة تخزين الكائنات وحصص الرموز (ورد عن خلل: «Quota limit exceeded. You can
-   create no more than 50 tokens» عند إنشاء رمز حاوية).
+| 1 | Railpack أو Dockerfile فقط — لا Docker Compose | نستخدم Dockerfile |
+| 2 | لا أقراص دائمة | لا حالة داخل الحاوية — وهو ما يناسبنا أصلاً |
+| 3 | 4 غيغابايت لكل تطبيق (Pro) | بناء Next على GitHub Actions ثم سحب الصورة من GHCR |
+| 4 | `PORT` محجوز ومحقون = 80 | الـ Dockerfile يخدم على 80 |
+| 5 | نوع البناء والفرع يُحدَّدان عند الإنشاء فقط | نضبطهما صحيحين من أول مرة |
+| 6 | كرانل تُنهي TLS وتوجّه للحاوية | لا Traefik ولا شهادات ولا Caddy على HTTPS |
+| 7 | مناطق Saudi-4 / Saudi-5، نطاقات `*.cranl.net` | ✅ |
