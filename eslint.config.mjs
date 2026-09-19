@@ -30,10 +30,35 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/coverage/**",
       "**/playwright-report/**",
+      // مخرجات Serwist المولَّدة وقت البناء — ملف مصغَّر لا نكتبه ولا نراجعه
+      "**/public/sw.js",
+      "**/public/swe-worker-*.js",
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    // سكربتات Node (.mjs وكل ما تحت scripts/) تعمل في بيئة Node لا المتصفح،
+    // فـ console و process و __dirname معرّفة فيها. بدون هذا يرفع no-undef
+    // 33 خطأً كاذباً على سكربتات صحيحة تماماً.
+    files: ["**/*.mjs", "**/*.cjs", "**/scripts/**/*.{js,ts}"],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        process: "readonly",
+        Buffer: "readonly",
+        URL: "readonly",
+        URLSearchParams: "readonly",
+        TextEncoder: "readonly",
+        TextDecoder: "readonly",
+        fetch: "readonly",
+        setTimeout: "readonly",
+        clearTimeout: "readonly",
+        __dirname: "readonly",
+        __filename: "readonly",
+      },
+    },
+  },
   {
     files: ["**/*.{ts,tsx,js,jsx,mjs,cjs}"],
     rules: {

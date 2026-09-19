@@ -76,17 +76,17 @@ supabase/       — migrations وconfig لـ Supabase الذاتي الاستض�
 ## الأوامر
 
 ```
-pnpm dev          # يشغّل كل التطبيقات عبر turbo
-pnpm db:up        # يرفع بيئة Supabase المحلية (docker compose / supabase start)
-pnpm db:push      # drizzle-kit push على المخطط الحالي
-pnpm db:seed      # بيانات بذر واقعية
-pnpm test         # vitest على كل الحزم
-pnpm typecheck    # tsc --noEmit على كل الحزم
-pnpm lint         # eslint على كل الحزم
+npm run dev          # يشغّل كل التطبيقات عبر turbo
+npm run db:up        # يرفع بيئة Supabase المحلية (docker compose / supabase start)
+npm run db:push      # drizzle-kit push على المخطط الحالي
+npm run db:seed      # بيانات بذر واقعية
+npm run test         # vitest على كل الحزم
+npm run typecheck    # tsc --noEmit على كل الحزم
+npm run lint         # eslint على كل الحزم
 ```
 
-**لا تُشغّل `pnpm install` / `npm install` / `pnpm add` أبداً** ضمن أي مهمة وكيل فرعي —
-التثبيت مركزي عبر المنسّق فقط، والتشغيل المتوازي يكسر `pnpm-lock.yaml`.
+**لا تُشغّل `npm install` / `npm install` / `npm add` أبداً** ضمن أي مهمة وكيل فرعي —
+التثبيت مركزي عبر المنسّق فقط، والتشغيل المتوازي يكسر `package-lock.json`.
 
 ## توقعات سير العمل
 

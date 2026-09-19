@@ -27,3 +27,7 @@ pnpm-debug.log*
 
 # ذاكرة البناء التزايدي لـ TypeScript — تتغيّر مع كل تشغيل، لا تُتتبَّع
 *.tsbuildinfo
+
+# مخرجات Serwist المولَّدة وقت البناء
+apps/web/public/sw.js
+apps/web/public/swe-worker-*.js

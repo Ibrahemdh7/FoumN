@@ -1,5 +1,5 @@
 -- مولَّد تلقائياً من packages/db/sql/001_extensions.sql
--- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations
+-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db
 
 -- 001_extensions.sql — idempotent extension setup.
 -- Postgres 17. gen_random_uuid() has been built into core since PG13, so

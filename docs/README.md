@@ -51,7 +51,7 @@
 | [`0005-vat-inclusive-pricing-and-foumn-as-principal.md`](./decisions/0005-vat-inclusive-pricing-and-foumn-as-principal.md) | تسعير شامل الضريبة، FoumN بائع رئيسي بفاتورة واحدة |
 | [`0006-weekly-partner-payouts-via-licensed-split-provider.md`](./decisions/0006-weekly-partner-payouts-via-licensed-split-provider.md) | تسوية أسبوعية عبر مزود تقسيم مرخّص من ساما |
 | [`0007-ical-only-integration-with-manual-fallback.md`](./decisions/0007-ical-only-integration-with-manual-fallback.md) | تكامل iCal فقط مع مسار يدوي احتياطي كامل |
-| [`0008-monorepo-pnpm-turborepo.md`](./decisions/0008-monorepo-pnpm-turborepo.md) | Monorepo بـ pnpm workspaces + Turborepo، حزم داخلية بلا بناء |
+| [`0008-monorepo-npm-turborepo.md`](./decisions/0008-monorepo-npm-turborepo.md) | Monorepo بـ npm workspaces + Turborepo، حزم داخلية بلا بناء |
 | [`0009-typescript-5-9-over-7-x.md`](./decisions/0009-typescript-5-9-over-7-x.md) | تثبيت TypeScript 5.9.3 بدل خط 7.x |
 | [`0010-arabic-first-rtl-with-logical-properties.md`](./decisions/0010-arabic-first-rtl-with-logical-properties.md) | عربي أولاً RTL، خصائص CSS منطقية حصراً |
 

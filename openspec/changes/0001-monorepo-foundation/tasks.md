@@ -2,7 +2,7 @@
 
 ## Workspace & tooling
 
-- [x] Root `package.json`, `pnpm-workspace.yaml`, `turbo.json`,
+- [x] Root `package.json`, `package.json "workspaces"`, `turbo.json`,
       `tsconfig.base.json`
 - [x] ESLint flat config with the logical-CSS-properties rule,
       `.prettierrc.json`, `scripts/check-logical-properties.sh`
@@ -11,7 +11,7 @@
 - [x] `Dockerfile`, `docker-compose.yml`
 - [x] `.github/workflows/ci.yml` (skeleton — real lint/typecheck/test/pgTAP
       gates land with M1)
-- [ ] `pnpm install` run once at the orchestrator level and lockfile
+- [ ] `npm install` run once at the orchestrator level and lockfile
       committed (explicitly out of scope for any single build agent per
       `CONTRACT.md` — orchestrator-owned)
 

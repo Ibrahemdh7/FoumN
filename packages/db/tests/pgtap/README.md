@@ -33,9 +33,9 @@ psql -d foumn_test -c "create extension if not exists pgtap;"
 
 # 2. Apply every migration in order (see packages/db/sql/README-equivalent:
 #    the header of packages/db/sql itself). Either:
-pnpm --filter @foumn/db push        # plain table shape via drizzle-kit
+npm run push --workspace=@foumn/db        # plain table shape via drizzle-kit
 # then
-DATABASE_URL=postgres://.../foumn_test pnpm --filter @foumn/db sql
+DATABASE_URL=postgres://.../foumn_test npm run sql --workspace=@foumn/db
 #    ...or apply the numbered files directly with psql, in order:
 for f in packages/db/sql/*.sql; do psql -d foumn_test -f "$f"; done
 

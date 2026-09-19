@@ -1,5 +1,5 @@
 -- مولَّد تلقائياً من packages/db/sql/060_cron_schedules.sql
--- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations
+-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db
 
 -- 060_cron_schedules.sql — المهام المجدولة على Supabase عبر pg_cron + pg_net.
 --

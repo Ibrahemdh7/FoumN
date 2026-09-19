@@ -39,7 +39,7 @@ export const plans = pgTable(
     active: integer("active").notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [
+  () => [
     check(
       "plans_prices_nonneg",
       sql`monthly_gross_halalas >= 0 AND overage_price_halalas >= 0 AND payg_price_halalas >= 0 AND deep_price_halalas >= 0`,

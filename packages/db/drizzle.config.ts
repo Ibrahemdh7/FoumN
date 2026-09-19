@@ -1,9 +1,9 @@
 import { defineConfig } from "drizzle-kit";
 
 // Reads DATABASE_URL from the environment (see .env.example at the repo root).
-// `pnpm --filter @foumn/db push` applies the TypeScript schema directly to a
+// `npm run push --workspace=@foumn/db` applies the TypeScript schema directly to a
 // dev database; the authoritative, reviewable migration path is the numbered
-// SQL in `sql/*.sql` (run with `pnpm --filter @foumn/db sql`), which also
+// SQL in `sql/*.sql` (run with `npm run sql --workspace=@foumn/db`), which also
 // carries RLS policies, functions and triggers that drizzle-kit cannot express.
 export default defineConfig({
   dialect: "postgresql",

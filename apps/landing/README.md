@@ -6,23 +6,23 @@ with one API route for waitlist signups.
 
 ## Run it
 
-From the repo root (this app is part of the pnpm workspace, so `pnpm
+From the repo root (this app is part of the npm workspace, so `npm
 install` at the root installs it too):
 
 ```bash
-pnpm install                       # once, at the repo root
-pnpm --filter @foumn/landing dev   # http://localhost:3001
+npm install                       # once, at the repo root
+npm run dev --workspace=@foumn/landing   # http://localhost:3001
 ```
 
 Other useful commands, also run with `--filter @foumn/landing` (or `cd
 apps/landing` first):
 
 ```bash
-pnpm build        # production build
-pnpm start         # serve the production build (port 3001)
-pnpm typecheck
-pnpm lint
-pnpm test          # vitest — currently covers src/lib/waitlist-schema.ts
+npm run build        # production build
+npm start         # serve the production build (port 3001)
+npm run typecheck
+npm run lint
+npm run test          # vitest — currently covers src/lib/waitlist-schema.ts
 ```
 
 ## Where to change copy

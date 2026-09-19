@@ -41,7 +41,7 @@ docker compose --profile dev up -d        # + Studio للتطوير
 # ثم طبّق مخطط فوم ان (مصدر الحقيقة في packages/db)
 cd ../..
 DATABASE_URL="postgres://postgres:<POSTGRES_PASSWORD>@127.0.0.1:5432/postgres" \
-  pnpm --filter @foumn/db sql
+  npm run sql --workspace=@foumn/db
 ```
 
 `scripts/generate-keys.mjs` يولّد `JWT_SECRET` ثم **يوقّع** به `ANON_KEY` و

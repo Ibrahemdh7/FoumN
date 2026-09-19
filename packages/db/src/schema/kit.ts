@@ -33,7 +33,7 @@ export const kits = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check("kits_price_nonneg", sql`price_halalas >= 0`)],
+  () => [check("kits_price_nonneg", sql`price_halalas >= 0`)],
 );
 
 export const kitItems = pgTable(

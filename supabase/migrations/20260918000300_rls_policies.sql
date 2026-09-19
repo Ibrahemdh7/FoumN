@@ -1,5 +1,5 @@
 -- مولَّد تلقائياً من packages/db/sql/010_rls_policies.sql
--- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations
+-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db
 
 -- 010_rls_policies.sql — row-level security for every table, per the
 -- permission table in FOUMN-SPEC.txt "الأمان والامتثال":

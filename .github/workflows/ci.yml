@@ -33,8 +33,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup npm
+        uses: npm/action-setup@v4
         with:
           version: ${{ env.PNPM_VERSION }}
 
@@ -42,16 +42,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
+          cache: npm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile=false
+        run: npm ci
 
       - name: Lint
-        run: pnpm lint
+        run: npm run lint
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: npm run typecheck
 
       - name: Apply SQL schema (packages/db/sql) to the CI database
         run: |
@@ -84,7 +84,7 @@ jobs:
           fi
 
       - name: Unit tests (vitest)
-        run: pnpm test
+        run: npm run test
 
   build:
     name: Build
@@ -94,8 +94,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup npm
+        uses: npm/action-setup@v4
         with:
           version: ${{ env.PNPM_VERSION }}
 
@@ -103,10 +103,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
+          cache: npm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile=false
+        run: npm ci
 
       - name: Build
-        run: pnpm build
+        run: npm run build

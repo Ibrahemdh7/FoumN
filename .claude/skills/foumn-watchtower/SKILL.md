@@ -43,12 +43,12 @@ do with a non-empty result, for when you need to run a check manually
 
 ### 1. Build health
 
-The script runs `pnpm -w typecheck`, `pnpm -w lint`, `pnpm -w test` at repo
+The script runs `npm run typecheck`, `npm run lint`, `npm run test` at repo
 root (these fan out via Turborepo to every package). Record pass/fail per
 command, and for any failure, include the actual error text (file + line)
 in the report — not just "typecheck failed."
 
-If `pnpm` isn't available in this environment, say so as a build-health gap
+If `npm` isn't available in this environment, say so as a build-health gap
 rather than skipping the section silently — the founder needs to know
 build health could not be verified, not just see a blank section.
 

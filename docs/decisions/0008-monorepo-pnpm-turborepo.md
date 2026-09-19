@@ -1,4 +1,4 @@
-# ADR 0008 — Monorepo with pnpm Workspaces + Turborepo
+# ADR 0008 — Monorepo with npm Workspaces + Turborepo
 
 ## Status
 
@@ -19,7 +19,7 @@ apps/{web,landing}       — تطبيقات Next.js
 packages/{core,db,ui,i18n,config}  — حزم داخلية مصدرية فقط (بلا خطوة بناء)
 ```
 
-- **pnpm workspaces** (`pnpm-workspace.yaml`) لإدارة الاعتماديات المشتركة والربط الداخلي
+- **npm workspaces** (`package.json "workspaces"`) لإدارة الاعتماديات المشتركة والربط الداخلي
   (`"workspace:*"`).
 - **Turborepo** (`turbo.json`) لتنسيق المهام (`build`, `typecheck`, `lint`, `test`) عبر الحزم
   مع تخزين مؤقت (caching) يمنع إعادة تشغيل ما لم يتغيّر.
@@ -36,7 +36,7 @@ packages/{core,db,ui,i18n,config}  — حزم داخلية مصدرية فقط (
   مباشرة من كود الاختبار) لأنه نفس المستودع ونفس شجرة الاعتماديات.
 - Turborepo cache يسرّع CI (GitHub Actions) — لا حاجة لإعادة بناء/اختبار حزمة لم تتغيّر.
 - التكلفة المقابلة: كل تغيير في حزمة مشتركة (`ui`, `i18n`) قد يكسر أكثر من تطبيق في نفس الوقت
-  إن لم يُختبر بعناية — يتطلب انضباطاً في التحقق (`pnpm typecheck` عبر كل الحزم) قبل كل دمج.
+  إن لم يُختبر بعناية — يتطلب انضباطاً في التحقق (`npm run typecheck` عبر كل الحزم) قبل كل دمج.
 - بنية الحزم "بلا بناء" تعني أن أي أداة لاحقة تفترض حزماً مبنية مسبقاً (`dist/`) تحتاج تعديلاً
   — قرار واعٍ لصالح بساطة حلقة التطوير الآن على حساب مرونة نشر الحزم بشكل منفصل مستقبلاً (غير
   مطلوب أصلاً؛ لا حزمة تُنشر خارج هذا المستودع).
@@ -57,4 +57,4 @@ packages/{core,db,ui,i18n,config}  — حزم داخلية مصدرية فقط (
    حقيقية طالما كل الحزم تُستهلك داخل نفس الـ monorepo فقط.
 
 ---
-انظر أيضاً: `pnpm-workspace.yaml`، `turbo.json`، `tsconfig.base.json` في جذر المستودع.
+انظر أيضاً: `package.json "workspaces"`، `turbo.json`، `tsconfig.base.json` في جذر المستودع.

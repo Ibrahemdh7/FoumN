@@ -22,7 +22,7 @@ export default defineConfig({
     { name: "mobile-chrome-worker", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: "pnpm dev",
+    command: "npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
   },

@@ -1,5 +1,5 @@
 -- مولَّد تلقائياً من packages/db/sql/002_roles_and_helpers.sql
--- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations
+-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db
 
 -- 002_roles_and_helpers.sql — session-context helper functions.
 --

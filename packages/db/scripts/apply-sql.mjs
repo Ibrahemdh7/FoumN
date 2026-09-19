@@ -4,7 +4,7 @@
 // EXISTS / CREATE OR REPLACE / DROP ... IF EXISTS first), so this is safe
 // to re-run — it's the authoritative migration path for RLS policies,
 // functions and triggers that drizzle-kit cannot express (use
-// `pnpm --filter @foumn/db push` only for the plain table shape).
+// `npm run push --workspace=@foumn/db` only for the plain table shape).
 import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

@@ -77,7 +77,7 @@ GitHub (main)
 | 8 | تخزين متوافق مع S3 | ✅ نقطة نهاية `/storage/v1/s3`، المنطقة `local` |
 | — | واجهة MCP | ✅ `/mcp` — مُسجَّلة في `.mcp.json` بالمستودع |
 | 2 | 🔴 **ضبط Send SMS Hook؟** | ⏳ **لم يُؤكَّد بعد** — يُفحص من اللوحة: Authentication → Hooks |
-| 3 | `pg_cron` / `pg_net` | ⏳ يُفحص بـ `pnpm --filter @foumn/db provision` أو من Database → Extensions |
+| 3 | `pg_cron` / `pg_net` | ⏳ يُفحص بـ `npm run provision` --workspace=@foumn/db أو من Database → Extensions |
 | 5 | نطاق مخصّص | ⏳ النطاق الفرعي يُولَّد تلقائياً؛ هل يقبل `api.foumn.sa`؟ |
 | 6 | النسخ الاحتياطي و PITR | ⏳ التواتر وإجراء الاستعادة |
 
@@ -97,7 +97,7 @@ PostgREST) يرى **صفر صفوف** في كل جدول وكل عرض — `turn
 `current_app_role()` تعيد NULL فتسقط كل السياسات.
 
 لكنها تعني أيضاً أن أي سياسة مستقبلية تُكتب بشرط متساهل تفتح ثغرة على
-الإنترنت مباشرةً، لا على شبكة داخلية. لذلك: `pnpm --filter @foumn/db
+الإنترنت مباشرةً، لا على شبكة داخلية. لذلك: `npm --filter @foumn/db
 provision:verify` بعد كل تغيير على `sql/010` أو `sql/011`.
 
 ### التحقق من نسختك
@@ -105,8 +105,8 @@ provision:verify` بعد كل تغيير على `sql/010` أو `sql/011`.
 ```powershell
 $env:DATABASE_URL       = "postgres://postgres.<user>:<pass>@<host>:5432/postgres"
 $env:FOUMN_APP_PASSWORD = "<كلمة مرور جديدة لدور التطبيق>"
-pnpm --filter @foumn/db provision          # ينشئ الدور + يطبّق SQL + يختبر
-pnpm --filter @foumn/db provision:verify   # اختبارات فقط
+npm run provision --workspace=@foumn/db          # ينشئ الدور + يطبّق SQL + يختبر
+npm run provision:verify --workspace=@foumn/db   # اختبارات فقط
 ```
 
 يُشغَّل **من جهازك**: بروكسي الخروج في جلسات Claude السحابية يحجب `cranl.net`

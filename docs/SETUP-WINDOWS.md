@@ -1,6 +1,6 @@
 # تثبيت فوم ان على ويندوز
 
-دليل من الصفر إلى `pnpm dev` يعمل. المسار المستهدف في هذا الدليل:
+دليل من الصفر إلى `npm run dev` يعمل. المسار المستهدف في هذا الدليل:
 
 ```
 F:\IPA Deveoloper\FoumN App
@@ -18,10 +18,10 @@ F:\IPA Deveoloper\FoumN App
 |---|---|---|---|
 | Git | أي حديث | `git --version` | [git-scm.com](https://git-scm.com/download/win) أو `winget install Git.Git` |
 | Node.js | **22 أو أحدث** | `node -v` | [nodejs.org](https://nodejs.org) أو `winget install OpenJS.NodeJS.LTS` |
-| pnpm | 10.33.0 | `pnpm -v` | `corepack enable` ثم `corepack prepare pnpm@10.33.0 --activate` |
+| npm | **10 أو أحدث** | `npm -v` | يأتي مع Node — لا تثبيت منفصل |
 
-`corepack` يأتي مع Node، فلا تُثبّت pnpm عبر npm — الإصدار مثبّت في
-`package.json` وcorepack يحترمه تلقائياً.
+npm يأتي مع Node، فلا شيء إضافي تُثبّته. المشروع يستخدم **npm workspaces**
+(‏`"workspaces"` في `package.json` الجذر) — لا pnpm ولا yarn.
 
 **اختياري (لقاعدة بيانات محلية):** [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 أو [Supabase CLI](https://supabase.com/docs/guides/cli). تستطيع تشغيل الواجهات
@@ -43,12 +43,8 @@ git clone -b claude/foumn-monorepo-setup-4uurcu `
 
 cd "F:\IPA Deveoloper\FoumN App"
 
-# فعّل pnpm بالإصدار المثبّت في المشروع
-corepack enable
-corepack prepare pnpm@10.33.0 --activate
-
 # ثبّت الاعتماديات (يستغرق دقيقة أو دقيقتين أول مرة)
-pnpm install
+npm install
 
 # جهّز ملف البيئة
 Copy-Item .env.example .env
@@ -62,24 +58,24 @@ Copy-Item .env.example .env
 ## 3. تحقّق أن التثبيت سليم
 
 ```powershell
-pnpm typecheck    # يجب أن تمر 7 حزم
-pnpm test         # يجب أن يمر 221 اختباراً
+npm run typecheck    # يجب أن تمر 7 حزم
+npm run test         # يجب أن يمر 221 اختباراً
 ```
 
 هذان لا يحتاجان قاعدة بيانات ولا إنترنت بعد التثبيت. إن مرّا، فالمستودع سليم
 عندك تماماً.
 
-> **ملاحظة صادقة:** `pnpm lint` **يفشل حالياً** برسالة
-> `Cannot find package '@eslint/js'` — الاعتمادية ناقصة من `package.json` الجذر.
-> عيب معروف ومسجّل في `PROGRESS.md`، ولا يؤثر على `typecheck` ولا الاختبارات
-> ولا البناء.
+```powershell
+npm run lint         # يجب أن تمر 7 حزم
+npm run build        # يجب أن ينجح التطبيقان
+```
 
 ---
 
 ## 4. التشغيل
 
 ```powershell
-pnpm dev
+npm run dev
 ```
 
 | التطبيق | الرابط | ماذا فيه |
@@ -92,8 +88,8 @@ pnpm dev
 لتشغيل واحد فقط:
 
 ```powershell
-pnpm --filter @foumn/landing dev    # صفحة الهبوط وحدها
-pnpm --filter @foumn/web dev        # تطبيق المنتج وحده
+npm run dev --workspace=@foumn/landing    # صفحة الهبوط وحدها
+npm run dev --workspace=@foumn/web        # تطبيق المنتج وحده
 ```
 
 ---
@@ -104,13 +100,13 @@ pnpm --filter @foumn/web dev        # تطبيق المنتج وحده
 
 ```powershell
 # يتطلب Docker Desktop قيد التشغيل
-pnpm db:up
+npm run db:up
 
 # طبّق المخطط والسياسات والدوال (11 ملف SQL بالترتيب)
-pnpm --filter @foumn/db sql
+npm run sql --workspace=@foumn/db
 
 # بيانات بذر عربية واقعية: 4 وحدات، شريكان، 10 مهام تغطي كل الحالات
-pnpm db:seed
+npm run db:seed
 ```
 
 راجع [`supabase/README.md`](../supabase/README.md) و
@@ -123,10 +119,10 @@ pnpm db:seed
 | العَرَض | السبب | الحل |
 |---|---|---|
 | `fatal: could not create work tree dir` | مسافة في المسار بلا اقتباس | ضع المسار بين `"..."` |
-| `pnpm : File ... cannot be loaded because running scripts is disabled` | سياسة التنفيذ في PowerShell | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| `npm : File ... cannot be loaded because running scripts is disabled` | سياسة التنفيذ في PowerShell | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `Filename too long` | حدّ 260 محرفاً في ويندوز | `git config --global core.longpaths true` ثم أعد الاستنساخ |
 | نهايات أسطر تتغيّر في كل ملف | تحويل CRLF تلقائي | `git config --global core.autocrlf input` |
-| `EPERM` أثناء `pnpm install` | مضاد الفيروسات يقفل `node_modules` | استثنِ مجلد المشروع من الفحص اللحظي |
+| `EPERM` أثناء `npm install` | مضاد الفيروسات يقفل `node_modules` | استثنِ مجلد المشروع من الفحص اللحظي |
 | الخطوط العربية لا تظهر | لا شيء — تُحمّل من Google Fonts | تأكّد من الاتصال عند أول تشغيل |
 
 ---
@@ -148,7 +144,7 @@ pnpm db:seed
 ```powershell
 cd "F:\IPA Deveoloper\FoumN App"
 git pull origin claude/foumn-monorepo-setup-4uurcu
-pnpm install
+npm install
 ```
 
-`pnpm install` بعد كل `pull` — الاعتماديات قد تتغيّر.
+`npm install` بعد كل `pull` — الاعتماديات قد تتغيّر.

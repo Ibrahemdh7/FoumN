@@ -52,10 +52,10 @@ supabase/                     migrations وconfig Supabase
 ## الأوامر
 
 ```
-pnpm dev | pnpm db:up | pnpm db:push | pnpm db:seed | pnpm test | pnpm typecheck | pnpm lint
+npm run dev | npm run db:up | npm run db:push | npm run db:seed | npm run test | npm run typecheck | npm run lint
 ```
 
-**ممنوع تشغيل `pnpm install`/`npm install`/`pnpm add` من أي وكيل فرعي** — التثبيت مركزي فقط.
+**ممنوع تشغيل `npm install`/`npm install`/`npm add` من أي وكيل فرعي** — التثبيت مركزي فقط.
 
 ## المفردات المعيارية
 
@@ -95,7 +95,7 @@ pnpm dev | pnpm db:up | pnpm db:push | pnpm db:seed | pnpm test | pnpm typecheck
    ليس نموذجاً أخف "لتوفير الوقت".
 2. **مالك واحد لكل فرع شجرة (subtree).** لا يعمل وكيلان على نفس المسارات في نفس الوقت؛ كل
    وكيل يكتب فقط الملفات المذكورة صراحة في مهمته.
-3. **ممنوع تشغيل `pnpm install` بالتوازي من أكثر من وكيل** — يكسر `pnpm-lock.yaml`؛ التثبيت
+3. **ممنوع تشغيل `npm install` بالتوازي من أكثر من وكيل** — يكسر `package-lock.json`؛ التثبيت
    خطوة واحدة مركزية بعد انتهاء كل الوكلاء.
 4. أي وكيل يحتاج ملفاً خارج نطاقه يذكر ذلك في تقريره النهائي بدل كتابته مباشرة.
 5. راقب التنفيذ الموازي بمهارة `dispatching-parallel-agents`، والتنفيذ التسلسلي داخل جلسة

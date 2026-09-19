@@ -1,5 +1,5 @@
 -- مولَّد تلقائياً من packages/db/sql/011_column_privileges_and_safe_views.sql
--- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations
+-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db
 
 -- 011_column_privileges_and_safe_views.sql
 --

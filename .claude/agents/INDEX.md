@@ -58,7 +58,7 @@ them.
 | `engineering-mobile-app-builder` | engineering | تطبيق العامل PWA: `serwist`، طابور الرفع المحلي، `pending_upload` |
 | `engineering-multi-agent-systems-architect` | engineering | تنسيق ~12 وكيل يبنون بالتوازي، تقسيم الملكية بالمسارات، حل تعارض النطاق |
 | `engineering-payments-billing-engineer` | engineering | الفوترة والضريبة 15%، حفظ بطاقة 3DS، إشعارات الدائن، التحويلات الأسبوعية للشركاء عبر مزود مرخّص |
-| `engineering-platform-engineer` | engineering | إعداد pnpm/turbo/tsconfig المشترك، `@foumn/config`، بيئة Supabase CLI المحلية |
+| `engineering-platform-engineer` | engineering | إعداد npm/turbo/tsconfig المشترك، `@foumn/config`، بيئة Supabase CLI المحلية |
 | `engineering-privacy-engineer` | engineering | امتثال PDPL، تقليل الاحتفاظ ببيانات الوحدة/الكود، تشفير `access_secret_encrypted` |
 | `engineering-rapid-prototyper` | engineering | نماذج سريعة لتجربة تدفق جديد قبل كتابة `spec.md` رسمي |
 | `engineering-senior-developer` | engineering | قرارات تقنية عابرة للحزم، مراجعة معمارية لتغييرات M1–M5 الكبيرة |

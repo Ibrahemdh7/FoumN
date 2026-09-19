@@ -53,9 +53,9 @@
 ### التشغيل
 
 ```bash
-pnpm install                       # مرة واحدة، من جذر المستودع
-pnpm --filter @foumn/landing dev   # http://localhost:3001
-pnpm --filter @foumn/landing build # بناء الإنتاج — مُتحقَّق ✅
+npm install                       # مرة واحدة، من جذر المستودع
+npm run dev --workspace=@foumn/landing   # http://localhost:3001
+npm run build --workspace=@foumn/landing # بناء الإنتاج — مُتحقَّق ✅
 ```
 
 ### الأقسام الأحد عشر — وماذا يفعل كل قسم

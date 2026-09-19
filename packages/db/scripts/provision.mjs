@@ -134,7 +134,7 @@ async function step4Security() {
 
   const [partner] = await sql`select id from partners order by created_at limit 1`;
   if (!partner) {
-    info("لا توجد بيانات بذر — شغّل `pnpm db:seed` ثم أعد التشغيل بـ --verify-only");
+    info("لا توجد بيانات بذر — شغّل `npm run db:seed` ثم أعد التشغيل بـ --verify-only");
     return;
   }
 

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "FoumN marketing site — public landing page (waitlist, pricing, FAQ). Arabic/RTL only for now; content is isolated in src/content so an `en` locale can be added later without touching layout code.",
+  "description": "FoumN marketing site \u2014 public landing page (waitlist, pricing, FAQ). Arabic/RTL only for now; content is isolated in src/content so an `en` locale can be added later without touching layout code.",
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
@@ -17,7 +17,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "zod": "^4.6.5",
-    "@foumn/ui": "workspace:*"
+    "@foumn/ui": "^0.1.0"
   },
   "devDependencies": {
     "typescript": "5.9.3",

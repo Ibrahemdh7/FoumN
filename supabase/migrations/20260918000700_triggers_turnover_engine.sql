@@ -1,5 +1,5 @@
 -- مولَّد تلقائياً من packages/db/sql/030_triggers_turnover_engine.sql
--- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations
+-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db
 
 -- 030_triggers_turnover_engine.sql — "Turnover Engine": one turnover_task
 -- per confirmed booking, kept in sync as bookings change.

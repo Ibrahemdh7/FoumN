@@ -30,21 +30,21 @@ fi
 hr() { printf '\n=== %s ===\n' "$1"; }
 
 # ── 1. Build health ─────────────────────────────────────────────────────
-hr "BUILD HEALTH: pnpm typecheck"
-if command -v pnpm >/dev/null 2>&1; then
-  pnpm -w typecheck 2>&1 || echo "[watchtower] typecheck reported failures above (see output) — reported, not fixed."
+hr "BUILD HEALTH: npm run typecheck"
+if command -v npm >/dev/null 2>&1; then
+  npm run typecheck 2>&1 || echo "[watchtower] typecheck reported failures above (see output) — reported, not fixed."
 else
-  echo "[watchtower] pnpm not on PATH — cannot run typecheck. Report this as a build-health gap."
+  echo "[watchtower] npm not on PATH — cannot run typecheck. Report this as a build-health gap."
 fi
 
-hr "BUILD HEALTH: pnpm lint"
-if command -v pnpm >/dev/null 2>&1; then
-  pnpm -w lint 2>&1 || echo "[watchtower] lint reported failures above (see output) — reported, not fixed."
+hr "BUILD HEALTH: npm run lint"
+if command -v npm >/dev/null 2>&1; then
+  npm run lint 2>&1 || echo "[watchtower] lint reported failures above (see output) — reported, not fixed."
 fi
 
-hr "BUILD HEALTH: pnpm test"
-if command -v pnpm >/dev/null 2>&1; then
-  pnpm -w test 2>&1 || echo "[watchtower] test reported failures above (see output) — reported, not fixed."
+hr "BUILD HEALTH: npm run test"
+if command -v npm >/dev/null 2>&1; then
+  npm run test 2>&1 || echo "[watchtower] test reported failures above (see output) — reported, not fixed."
 fi
 
 # ── 2. Drift ─────────────────────────────────────────────────────────────

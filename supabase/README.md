@@ -38,8 +38,8 @@ service in **any region you choose**».
 
 ```bash
 supabase start                 # Postgres + Storage + Studio محلياً
-pnpm --filter @foumn/db sql    # تطبيق ملفات packages/db/sql بالترتيب
-pnpm --filter @foumn/db seed   # بيانات بذر عربية واقعية
+npm run sql --workspace=@foumn/db    # تطبيق ملفات packages/db/sql بالترتيب
+npm run seed --workspace=@foumn/db   # بيانات بذر عربية واقعية
 ```
 
 `supabase start` يطبع `DATABASE_URL` و`anon key` و`service_role key` — ضعها في `.env`.
@@ -56,7 +56,7 @@ packages/db/sql/          ← RLS والدوال والـ triggers والجدو�
 `supabase/migrations/` يُولَّد من `packages/db/sql/` ولا يُحرَّر يدوياً:
 
 ```bash
-pnpm --filter @foumn/db supabase:migrations
+npm run supabase:migrations --workspace=@foumn/db
 ```
 
 ## قبل أول نشر على الإنتاج (BaaS)

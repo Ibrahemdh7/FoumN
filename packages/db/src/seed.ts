@@ -1,7 +1,7 @@
 /**
  * Realistic Arabic seed data for local development.
  *
- * Run with `pnpm --filter @foumn/db seed` AFTER `pnpm --filter @foumn/db sql`
+ * Run with `npm run seed --workspace=@foumn/db` AFTER `npm run sql --workspace=@foumn/db`
  * (the SQL functions/triggers/RLS must exist first — this script drives
  * every task through the real fn_* RPCs, exactly like the app would, so it
  * doubles as a smoke test of sql/020_functions_task_transitions.sql and

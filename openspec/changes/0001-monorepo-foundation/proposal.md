@@ -2,7 +2,7 @@
 
 ## Why
 
-FoumN needed a repository before it could have a product: a pnpm/Turborepo
+FoumN needed a repository before it could have a product: a npm/Turborepo
 monorepo with the app, the marketing site, and the shared packages laid out
 per `openspec/project.md`'s directory map; the pinned dependency versions
 actually installed and typechecking; the RLS-and-functions database layer
@@ -19,7 +19,7 @@ change.
 
 ## What this change includes
 
-- The pnpm workspace: root `package.json`, `pnpm-workspace.yaml`,
+- The npm workspace: root `package.json`, `package.json "workspaces"`,
   `turbo.json`, `tsconfig.base.json`, ESLint/Prettier config (with the
   logical-CSS-properties rule enforced), `.editorconfig`, `.nvmrc`,
   `.npmrc`, `.env.example`, `.gitignore`.

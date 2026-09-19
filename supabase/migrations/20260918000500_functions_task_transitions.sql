@@ -1,5 +1,5 @@
 -- مولَّد تلقائياً من packages/db/sql/020_functions_task_transitions.sql
--- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations
+-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db
 
 -- 020_functions_task_transitions.sql — every legal turnover_tasks state
 -- change, as a SECURITY DEFINER function. Spec: "الانتقالات كلها دوال RPC

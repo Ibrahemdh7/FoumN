@@ -39,7 +39,7 @@ or `*` in a package.json, and never invent a version not in this table.
 | Layer | Package | Version |
 |---|---|---|
 | Runtime | node | `>=22.0.0` |
-| Package manager | pnpm | `10.33.0` |
+| Package manager | npm | `10.33.0` |
 | Framework | next | `16.3.5` |
 | | react / react-dom | `19.3.0` |
 | | @types/react / @types/react-dom | `19.3.0` |
@@ -164,7 +164,7 @@ Use these exact names everywhere — in specs, schema, code, and UI copy keys.
 
 ```
 /home/user/FoumN
-├── package.json  pnpm-workspace.yaml  turbo.json  tsconfig.base.json
+├── package.json  package.json "workspaces"  turbo.json  tsconfig.base.json
 ├── eslint.config.mjs  .prettierrc.json  .gitignore  .npmrc  .nvmrc  .env.example
 ├── Dockerfile  docker-compose.yml  README.md
 ├── CLAUDE.md  AGENTS.md  PROGRESS.md  LESSONS.md  DESIGN.md
@@ -195,12 +195,12 @@ no build step; their `exports` point straight at `.ts` files, and
 ## How to run tests
 
 ```bash
-pnpm test                          # turbo: runs `test` in every package (vitest)
-pnpm --filter @foumn/core test     # unit tests: iCal parser, turnover window/slack, dispatch ordering
-pnpm --filter @foumn/db test       # pgTAP suite against a local Postgres in Docker
-pnpm --filter @foumn/web test:e2e  # Playwright golden-path scenario (from M2 onward, gated in CI)
-pnpm lint                          # turbo: eslint . in every package (includes the logical-properties rule)
-pnpm typecheck                     # turbo: tsc --noEmit in every package
+npm run test                          # turbo: runs `test` in every package (vitest)
+npm run test --workspace=@foumn/core     # unit tests: iCal parser, turnover window/slack, dispatch ordering
+npm run test --workspace=@foumn/db       # pgTAP suite against a local Postgres in Docker
+npm run test:e2e --workspace=@foumn/web  # Playwright golden-path scenario (from M2 onward, gated in CI)
+npm run lint                          # turbo: eslint . in every package (includes the logical-properties rule)
+npm run typecheck                     # turbo: tsc --noEmit in every package
 ```
 
 Local database: `supabase start` (Supabase CLI) brings up Postgres + Auth +

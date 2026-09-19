@@ -33,11 +33,11 @@ scripts/      — repo maintenance scripts (e.g. RTL logical-properties guard)
 ## البدء السريع (Quick Start)
 
 ```bash
-pnpm i                    # install workspace dependencies
-docker compose up -d db   # or: pnpm db:up  (Postgres 17 + MinIO)
-pnpm db:push              # push drizzle schema to the local database
-pnpm db:seed              # seed local dev data
-pnpm dev                  # run all apps in dev mode (turbo)
+npm i                    # install workspace dependencies
+docker compose up -d db   # or: npm run db:up  (Postgres 17 + MinIO)
+npm run db:push              # push drizzle schema to the local database
+npm run db:seed              # seed local dev data
+npm run dev                  # run all apps in dev mode (turbo)
 ```
 
 ## ما يعمل وأين (What Runs Where)
@@ -51,7 +51,7 @@ pnpm dev                  # run all apps in dev mode (turbo)
 
 | Package                | Version | Package             | Version  |
 | ----------------------- | ------- | -------------------- | -------- |
-| node                    | >=22.0.0 | pnpm                | 10.33.0  |
+| node                    | >=22.0.0 | npm                | 10.33.0  |
 | next                    | 16.3.5  | react / react-dom     | 19.3.0   |
 | typescript              | 5.9.3   | tsx                   | 4.23.13  |
 | tailwindcss             | 4.3.3   | @tailwindcss/postcss  | 4.3.3    |

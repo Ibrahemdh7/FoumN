@@ -6,7 +6,7 @@
  * أصلاً (001, 002, 010, ...). فنحوّل الرقم إلى طابع زمني ثابت — ثابت لا
  * متغيّر، حتى لا تتغيّر الهجرة المولَّدة مع كل تشغيل فتُعيد Supabase تطبيقها.
  *
- * التشغيل: pnpm --filter @foumn/db supabase:migrations
+ * التشغيل: npm run supabase:migrations --workspace=@foumn/db
  */
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -34,7 +34,7 @@ mkdirSync(outDir, { recursive: true });
 
 const header = (name) =>
   `-- مولَّد تلقائياً من packages/db/sql/${name}\n` +
-  `-- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations\n\n`;
+  `-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db\n\n`;
 
 files.forEach((name, i) => {
   // 001_extensions.sql -> 20260918000100_extensions.sql

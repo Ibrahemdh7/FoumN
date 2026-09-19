@@ -1,5 +1,5 @@
 -- مولَّد تلقائياً من packages/db/sql/040_triggers_inventory_and_billing.sql
--- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations
+-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db
 
 -- 040_triggers_inventory_and_billing.sql
 -- Three side effects that must never depend on the app remembering to

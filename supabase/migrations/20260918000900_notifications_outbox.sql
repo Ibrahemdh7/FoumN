@@ -1,5 +1,5 @@
 -- مولَّد تلقائياً من packages/db/sql/050_notifications_outbox.sql
--- لا تحرّر هذا الملف — حرّر المصدر ثم: pnpm --filter @foumn/db supabase:migrations
+-- لا تحرّر هذا الملف — حرّر المصدر ثم: npm run supabase:migrations --workspace=@foumn/db
 
 -- 050_notifications_outbox.sql
 -- fn_claim_notifications(): the outbox drain. jobs/notify (a scheduled
