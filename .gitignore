@@ -31,3 +31,7 @@ pnpm-debug.log*
 # مخرجات Serwist المولَّدة وقت البناء
 apps/web/public/sw.js
 apps/web/public/swe-worker-*.js
+
+# روابط skills CLI الرمزية — مسارات مطلقة خاصة بالجهاز، المحتوى نفسه في .agents/
+.claude/skills/supabase
+.claude/skills/supabase-postgres-best-practices

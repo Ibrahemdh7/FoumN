@@ -1,0 +1,58 @@
+# syntax=docker/dockerfile:1
+# FoumN — صورة إنتاج @foumn/web (تطبيق الأدوار الأربعة)
+#
+# ⚠️ هذا الملف **غير مستخدَم حالياً**: كرانل تقرأ `Dockerfile` في الجذر فقط،
+#    وهو مخصص الآن لـ@foumn/landing لأن `cranl apps create` لا يقبل تحديد
+#    مجلد جذر للمونوريبو. عند نشر الويب: بدّل الملفين، أو افصل الهبوط إلى
+#    مستودع مستقل. راجع infra/cranl/CONSTRAINTS.md.
+#
+# أُعيدت كتابته في 2026-09-20: كان على pnpm بعد تحويل المستودع إلى npm
+# workspaces (كوميت 8bedd71) فكان يفشل عند أول COPY، وكان يخدم على المنفذ
+# 3000 بينما كرانل تحجن PORT=80. (نتائج المراجعة dkr-01 · dkr-02 · dock-03)
+
+ARG NODE_VERSION=22
+
+# ---- deps ------------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS deps
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY apps/web/package.json       apps/web/package.json
+COPY apps/landing/package.json   apps/landing/package.json
+COPY packages/core/package.json  packages/core/package.json
+COPY packages/db/package.json    packages/db/package.json
+COPY packages/ui/package.json    packages/ui/package.json
+COPY packages/i18n/package.json  packages/i18n/package.json
+COPY packages/config/package.json packages/config/package.json
+RUN npm ci --no-audit --no-fund
+
+# ---- builder ---------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS builder
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npm run build --workspace=@foumn/web
+
+# ---- runner ----------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV TZ=Asia/Riyadh
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=80
+ENV HOSTNAME="0.0.0.0"
+
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nextjs
+
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/public ./apps/web/public
+
+USER nextjs
+EXPOSE 80
+
+CMD ["node", "apps/web/server.js"]

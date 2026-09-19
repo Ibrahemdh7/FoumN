@@ -1,0 +1,47 @@
+# ⚠️ الأهم: أسرار البيئة يجب ألا تدخل طبقة صورة أبداً.
+# `COPY . .` في الـ Dockerfile ينسخ سياق البناء كاملاً، و.env الجذري يحمل
+# مفتاح الخدمة وكلمة مرور القاعدة الحيّة. (نتيجة المراجعة sec-01 / dkr-04)
+.env
+.env.*
+!.env.example
+
+# تبعيات ومخرجات بناء — تُعاد داخل الصورة، ونسخها يبطئ البناء ويكسر الطبقات
+node_modules
+**/node_modules
+.next
+**/.next
+.turbo
+**/.turbo
+dist
+**/dist
+*.tsbuildinfo
+
+# بيانات محلية زائلة
+.data
+**/.data
+
+# git وأدوات التطوير
+.git
+.github
+.claude
+.agents
+.vscode
+
+# اختبارات وتقارير
+coverage
+playwright-report
+**/test-results
+
+# وثائق وتصاميم — لا لزوم لها في الصورة
+docs
+design
+openspec
+infra
+supabase
+*.md
+!apps/landing/README.md
+
+# ملفات محلية
+docker-compose.yml
+Dockerfile*
+.dockerignore

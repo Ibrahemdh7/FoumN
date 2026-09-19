@@ -1,54 +1,66 @@
 # syntax=docker/dockerfile:1
-# FoumN — apps/web production image (Next.js standalone output)
-# Deploy target: Kranal — pick the region closest to Saudi Arabia users
-# (KSA/Bahrain/UAE region if offered; otherwise the nearest ME/EU region),
-# and keep TZ=Asia/Riyadh regardless of the hosting region.
-# هدف النشر: Kranal — اختر أقرب منطقة استضافة لمستخدمي السعودية.
+# FoumN — صورة إنتاج @foumn/landing (الصفحة التسويقية)
+#
+# لماذا هذا الملف في الجذر لا في apps/landing:
+#   `cranl apps create` يقبل خمسة حقول فقط (--repo --name --branch
+#   --build-type --region) ولا خيار «مجلد جذر» للمونوريبو، فكرانل تبني من
+#   جذر المستودع و تقرأ Dockerfile الجذر. بناء @foumn/web بقي في
+#   Dockerfile.web إلى أن يُنشر (راجع infra/cranl/CONSTRAINTS.md).
+#
+# قيود كرانل المطبَّقة هنا: PORT محجوز ومحقون = 80 · لا أقراص دائمة ·
+# 4 غيغابايت لكل تطبيق · البناء من Dockerfile لا Compose.
 
 ARG NODE_VERSION=22
 
-# ---- base: shared setup ----------------------------------------------------
-FROM node:${NODE_VERSION}-alpine AS base
-RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+# ---- deps: تثبيت تبعيات مساحة العمل كاملةً من قفل npm -----------------------
+FROM node:${NODE_VERSION}-alpine AS deps
 WORKDIR /app
 
-# ---- deps: install full workspace deps (with dev deps, for the build) -----
-FROM base AS deps
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
-COPY apps/web/package.json apps/web/package.json
-COPY packages/core/package.json packages/core/package.json
-COPY packages/db/package.json packages/db/package.json
-COPY packages/ui/package.json packages/ui/package.json
-COPY packages/i18n/package.json packages/i18n/package.json
+# npm ci يتحقق من تطابق القفل مع كل مساحات العمل المُعلنة في
+# package.json ("apps/*", "packages/*")، فكلها تُنسخ قبل التثبيت.
+COPY package.json package-lock.json ./
+COPY apps/landing/package.json   apps/landing/package.json
+COPY apps/web/package.json       apps/web/package.json
+COPY packages/core/package.json  packages/core/package.json
+COPY packages/db/package.json    packages/db/package.json
+COPY packages/ui/package.json    packages/ui/package.json
+COPY packages/i18n/package.json  packages/i18n/package.json
 COPY packages/config/package.json packages/config/package.json
-RUN pnpm install --frozen-lockfile
+RUN npm ci --no-audit --no-fund
 
-# ---- builder: prune to apps/web's slice of the workspace, then build ------
-FROM base AS builder
-RUN corepack enable && corepack prepare pnpm@10.33.0 --activate && npm i -g turbo@2.10.13
-COPY . .
+# ---- builder: بناء الهبوط وحده -------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS builder
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
 COPY --from=deps /app/node_modules ./node_modules
-RUN turbo prune @foumn/web --docker
-RUN pnpm install --frozen-lockfile
-RUN pnpm turbo run build --filter=@foumn/web
+COPY . .
 
-# ---- runner: minimal non-root runtime image --------------------------------
+# next.config.ts يضبط output:"standalone" و transpilePackages:["@foumn/ui"]
+# لأن @foumn/ui مصدرية بلا خطوة بناء.
+RUN npm run build --workspace=@foumn/landing
+
+# ---- runner: صورة تشغيل صغيرة بمستخدم غير جذر ------------------------------
 FROM node:${NODE_VERSION}-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV TZ=Asia/Riyadh
-ENV PORT=3000
+ENV NEXT_TELEMETRY_DISABLED=1
+# كرانل تحقن PORT=80؛ نثبّت الافتراض نفسه ليعمل التشغيل المحلي بالمثل.
+ENV PORT=80
 ENV HOSTNAME="0.0.0.0"
 
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/apps/web/public ./apps/web/public
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
+# مخرجات standalone في مونوريبو تحمل مسار مساحة العمل داخلها:
+#   .next/standalone/apps/landing/server.js  +  .next/standalone/node_modules
+COPY --from=builder --chown=nextjs:nodejs /app/apps/landing/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/apps/landing/.next/static ./apps/landing/.next/static
+# لا يوجد apps/landing/public في هذا التطبيق — لا سطر COPY له (نتيجة dock-04).
 
 USER nextjs
-EXPOSE 3000
+EXPOSE 80
 
-CMD ["node", "apps/web/server.js"]
+CMD ["node", "apps/landing/server.js"]

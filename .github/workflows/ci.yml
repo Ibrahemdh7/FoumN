@@ -2,12 +2,11 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [claude/foumn-monorepo-setup-4uurcu, main]
   pull_request:
 
 env:
   NODE_VERSION: "22"
-  PNPM_VERSION: "10.33.0"
 
 jobs:
   lint-typecheck-test:
@@ -32,11 +31,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Setup npm
-        uses: npm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -66,16 +60,22 @@ jobs:
           fi
 
       - name: Run pgTAP database tests
-        # TODO: the default postgres:17-alpine image does not ship the pgTAP
+        # TODO(1): the default postgres:17-alpine image does not ship the pgTAP
         # extension, so this step is allowed to fail for now. Switch to an
         # image with pgTAP preinstalled (or install it in a setup step) and
         # drop continue-on-error once that lands.
+        # TODO(2) — finding ci-03, 2026-09-20: this runs as `foumn`, which OWNS
+        # the tables, and Postgres exempts owners from RLS unless FORCE ROW
+        # LEVEL SECURITY is set. Every isolation assertion would therefore pass
+        # vacuously. Before dropping continue-on-error, run the tests through a
+        # non-owner role (foumn_app) exactly as provision.mjs does — otherwise
+        # a green CI would be actively misleading about the RLS boundary.
         continue-on-error: true
         run: |
           set -e
           PGPASSWORD=foumn psql -h localhost -U foumn -d foumn -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pgtap;"
-          if [ -d packages/db/sql/tests ] && [ -n "$(ls -A packages/db/sql/tests/*.sql 2>/dev/null)" ]; then
-            for f in $(ls packages/db/sql/tests/*.sql | sort); do
+          if [ -d packages/db/tests/pgtap ] && [ -n "$(ls -A packages/db/tests/pgtap/*.sql 2>/dev/null)" ]; then
+            for f in $(ls packages/db/tests/pgtap/*.sql | sort); do
               echo "Running pgTAP test $f"
               PGPASSWORD=foumn psql -h localhost -U foumn -d foumn -v ON_ERROR_STOP=1 -f "$f"
             done
@@ -93,11 +93,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Setup npm
-        uses: npm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

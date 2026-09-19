@@ -10,7 +10,12 @@ export default defineConfig({
   schema: "./src/schema/index.ts",
   out: "./drizzle",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgres://foumn:foumn@localhost:5432/foumn",
+    // DIRECT_URL أولاً: DDL عبر مجمّع المعاملات (المنفذ 6543) غير موثوق، وعُرف
+    // .env.example يحجز DIRECT_URL للمنفذ 5432 (session) لهذا الغرض بالضبط.
+    url:
+      process.env.DIRECT_URL ??
+      process.env.DATABASE_URL ??
+      "postgres://foumn:foumn@localhost:5432/foumn",
   },
   strict: true,
   verbose: true,

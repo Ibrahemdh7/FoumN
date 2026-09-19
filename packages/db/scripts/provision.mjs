@@ -11,10 +11,17 @@
  *   3. يطبّق packages/db/sql/*.sql بالترتيب (idempotent، يقبل إعادة التشغيل)
  *   4. يجري أربعة اختبارات أمنية حقيقية بانتحال دور شريك
  *
+ * ⚠️ المتطلّب السابق: الجداول تُنشأ من مخطط Drizzle، لا من ملفات sql/*.sql
+ *    (لا يوجد فيها أي `create table`). فشغّل `npm run db:push` مرة واحدة قبل
+ *    أول تشغيل لهذا السكربت — وإلا توقّف عند الخطوة [2ب] برسالة واضحة.
+ *
  * التشغيل:
- *   $env:DATABASE_URL       = "postgres://postgres.<user>:<pass>@<host>:5432/postgres"
+ *   $env:DIRECT_URL         = "postgres://postgres.<user>:<pass>@<host>:5432/postgres"
  *   $env:FOUMN_APP_PASSWORD = "<كلمة مرور قوية جديدة لدور التطبيق>"
+ *   npm run db:push                      # مرة واحدة: ينشئ الجداول
  *   node packages/db/scripts/provision.mjs
+ *
+ * يقرأ DIRECT_URL أولاً ثم DATABASE_URL كاحتياطي.
  *
  * أضف --verify-only لتشغيل الاختبارات وحدها بلا تطبيق أي SQL.
  *
@@ -30,11 +37,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const sqlDir = resolve(here, "..", "sql");
 const verifyOnly = process.argv.includes("--verify-only");
 
-const url = process.env.DATABASE_URL;
+// DIRECT_URL أولاً: عُرف المستودع (‏.env.example) يضع منفذ المعاملات 6543 في
+// DATABASE_URL للتطبيق، والجلسة المباشرة 5432 في DIRECT_URL للهجرات. قراءة
+// DATABASE_URL وحدها كانت تُخرج السكربت بخطأ فور تحميل .env الصحيح.
+const url = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 const appPassword = process.env.FOUMN_APP_PASSWORD;
 
 if (!url) {
-  console.error("✖ DATABASE_URL غير مضبوط. راجع رأس هذا الملف.");
+  console.error("✖ لا DIRECT_URL ولا DATABASE_URL مضبوط. راجع رأس هذا الملف.");
   process.exit(1);
 }
 if (!appPassword) {
@@ -43,8 +53,14 @@ if (!appPassword) {
   console.error("✖ FOUMN_APP_PASSWORD غير مضبوط (كلمة مرور دور التطبيق).");
   process.exit(1);
 }
-if (url.includes(":6543")) {
-  console.error("✖ استخدم المنفذ 5432 (session) للهجرات، لا 6543 (transaction).");
+// فحص إيجابي للمنفذ لا بحث نصّي: بحث `includes(":6543")` يمرّر أي منفذ آخر
+// خاطئ بصمت، ويتعثّر بكلمة مرور تصادف أن تحوي السلسلة نفسها.
+const parsedPort = new URL(url).port || "5432";
+if (parsedPort !== "5432") {
+  console.error(
+    `✖ المنفذ ${parsedPort} غير صالح للهجرات. استخدم 5432 (session) لا ${parsedPort}` +
+      (parsedPort === "6543" ? " (transaction pool)." : "."),
+  );
   process.exit(1);
 }
 
@@ -100,6 +116,29 @@ async function step2AppRole() {
     ok("أُنشئ");
   }
   info("هذا هو الدور الذي يجب أن يشير إليه DATABASE_URL في التطبيق — لا postgres");
+}
+
+/**
+ * حارس: ملفات sql/*.sql تضيف RLS ودوالّ و triggers **فوق جداول موجودة** — لا
+ * تُنشئ الجداول. شكل الجداول يأتي من مخطط Drizzle عبر `drizzle-kit push`.
+ * بدون هذا الحارس كان السكربت ينجح في 001 و002 ثم ينفجر عند 010 برسالة
+ * `relation "organizations" does not exist` تاركاً النسخة في حالة وسطى.
+ */
+async function step2bRequireTables() {
+  const [{ exists }] = await sql`
+    select exists (
+      select 1 from information_schema.tables
+      where table_schema = 'public' and table_name = 'organizations'
+    ) as exists`;
+  if (!exists) {
+    throw new Error(
+      "مخطط public لا يحوي جدول organizations — الجداول لم تُنشأ بعد.\n" +
+        "     ملفات sql/*.sql تفترض وجودها. شغّل أولاً:\n" +
+        "       npm run db:push          # drizzle-kit push — ينشئ الجداول من مخطط Drizzle\n" +
+        "     ثم أعد تشغيل هذا الأمر.",
+    );
+  }
+  ok("الجداول موجودة — يمكن تطبيق السياسات فوقها");
 }
 
 async function step3ApplySql() {
@@ -179,6 +218,7 @@ try {
   await step1Inspect();
   if (!verifyOnly) {
     await step2AppRole();
+    await step2bRequireTables();
     await step3ApplySql();
   }
   await step4Security();
