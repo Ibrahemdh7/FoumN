@@ -7,8 +7,8 @@
 #    مستودع مستقل. راجع infra/cranl/CONSTRAINTS.md.
 #
 # أُعيدت كتابته في 2026-09-20: كان على pnpm بعد تحويل المستودع إلى npm
-# workspaces (كوميت 8bedd71) فكان يفشل عند أول COPY، وكان يخدم على المنفذ
-# 3000 بينما كرانل تحجن PORT=80. (نتائج المراجعة dkr-01 · dkr-02 · dock-03)
+# workspaces (كوميت 8bedd71) فكان يفشل عند أول COPY، فكان يفشل عند أول COPY.
+# (نتائج المراجعة dkr-01 · dkr-02). المنفذ 3000 صحيح ومُتحقَّق منه.
 
 ARG NODE_VERSION=22
 
@@ -42,7 +42,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV TZ=Asia/Riyadh
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV PORT=80
+# كرانل تحقن PORT=3000 (تحقّق مباشر من ثلاثة تطبيقات عاملة على الحساب).
+ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
 RUN addgroup --system --gid 1001 nodejs \
@@ -53,6 +54,6 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/public ./apps/web/public
 
 USER nextjs
-EXPOSE 80
+EXPOSE 3000
 
 CMD ["node", "apps/web/server.js"]

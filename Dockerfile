@@ -47,8 +47,11 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV TZ=Asia/Riyadh
 ENV NEXT_TELEMETRY_DISABLED=1
-# كرانل تحقن PORT=80؛ نثبّت الافتراض نفسه ليعمل التشغيل المحلي بالمثل.
-ENV PORT=80
+# كرانل تحقن PORT=3000 لكل تطبيق (تحقّقت من ثلاثة تطبيقات عاملة على الحساب:
+# aimdigital-landing و sanad-landing و landing-ksa — كلها PORT=3000). ادّعاء
+# infra/cranl/CONSTRAINTS.md أن المنفذ 80 محجوز ومحقون **غير صحيح** وقد صُحّح.
+# القيمة المحقونة وقت التشغيل تتقدّم على ENV هنا على أي حال؛ نطابقها للوضوح.
+ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
 RUN addgroup --system --gid 1001 nodejs \
@@ -61,6 +64,6 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/landing/.next/static ./apps/
 # لا يوجد apps/landing/public في هذا التطبيق — لا سطر COPY له (نتيجة dock-04).
 
 USER nextjs
-EXPOSE 80
+EXPOSE 3000
 
 CMD ["node", "apps/landing/server.js"]
