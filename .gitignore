@@ -31,3 +31,6 @@ pnpm-debug.log*
 # مخرجات Serwist المولَّدة وقت البناء
 apps/web/public/sw.js
 apps/web/public/swe-worker-*.js
+
+# مخرجات مخدم Playwright MCP (لقطات وشجرات وصولية مؤقتة)
+.playwright-mcp

@@ -22,7 +22,7 @@ npm run build        # production build
 npm start         # serve the production build (port 3001)
 npm run typecheck
 npm run lint
-npm run test          # vitest — currently covers src/lib/waitlist-schema.ts
+npm run test          # vitest — waitlist schema, content/icon registry, hero timeline
 ```
 
 ## Where to change copy
@@ -60,7 +60,11 @@ app/
   api/waitlist/route.ts — POST handler for the waitlist form (see below)
 src/
   components/           — one component per landing section (Hero, Pricing, Faq, ...)
-  content/ar.ts          — all Arabic copy (see above)
+  components/ui/        — landing primitives: SectionHeading, IconTile, Reveal (motion), Backdrop (Glow/Dots/GridLines/BorderBeam), DeviceFrame, MotionProvider
+  components/illustrations/ — inline SVG scenes drawn from --fn-* tokens (problem scenes, rooms, buildings/van, plans/kit, shield, city pin)
+  content/ar.ts          — all Arabic copy (see above); items reference icons by name
+  content/icons.ts       — Phosphor (duotone, /ssr entry) registry; landing-content.test.ts asserts every name resolves
+  lib/hero-timeline.ts   — the hero mockup state sequence (pinned to @foumn/ui STATUS_BADGE_MAP by test)
   lib/waitlist-schema.ts — zod schema shared by the form and the API route
 ```
 

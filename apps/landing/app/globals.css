@@ -6,11 +6,71 @@
  * (imported above). Do not redeclare --fn-* variables here — edit the
  * shared file so apps/web and apps/landing never drift (see CONTRACT.md
  * "Brand + design tokens").
+ *
+ * What IS declared here is landing-only: keyframes for the marketing
+ * page's meaningful motion (openspec/changes/0002-landing-page-redesign/
+ * design.md §2) and a few pattern/glow utilities. Every animation below is
+ * neutralised by the global prefers-reduced-motion rule in tokens.css.
  */
+
+@theme {
+  /* Floating chips over the hero mockup — "the system is live". */
+  --animate-float: fn-float 7s ease-in-out infinite;
+  --animate-float-delayed: fn-float 8s ease-in-out 1.5s infinite;
+  /* Expanding rings behind the pilot-city pin / live dot. */
+  --animate-ping-soft: fn-ping-soft 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  /* Dashed "route" line in HowItWorks travelling in reading direction. */
+  --animate-dash: fn-dash 1.6s linear infinite;
+  /* Conic highlight sweeping around the featured pricing card. */
+  --animate-border-beam: fn-border-beam 6s linear infinite;
+  @keyframes fn-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes fn-ping-soft {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+
+  @keyframes fn-dash {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+
+  @keyframes fn-border-beam {
+    to {
+      --fn-beam-angle: 360deg;
+    }
+  }
+
+}
+
+/* Animatable custom property for the conic border beam (Houdini-registered
+   so the angle interpolates; browsers without @property simply show a static
+   highlight). */
+@property --fn-beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
 
 @layer base {
   html {
     color-scheme: light dark;
+    scroll-behavior: smooth;
   }
 
   button {
@@ -24,6 +84,11 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
+
+  /* Native <details> marker off; the FAQ draws its own rotating plus. */
+  summary::-webkit-details-marker {
+    display: none;
+  }
 }
 
 @layer utilities {
@@ -32,4 +97,46 @@
   section[id] {
     scroll-margin-block-start: 5rem;
   }
+
+  /* Soft radial brand glow used behind hero/CTA blocks. Colour comes from
+     the accent token so it adapts to dark mode automatically. */
+  .fn-glow {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--fn-accent) 22%, transparent),
+      transparent
+    );
+  }
+
+  /* Faint dot grid (line token) — decorative, always aria-hidden. */
+  .fn-dots {
+    background-image: radial-gradient(
+      color-mix(in oklab, var(--fn-line-strong) 70%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+  }
+
+  /* Thin 64px grid (line token) behind the "mechanism" section — the
+     ordered counterpart to .fn-dots. Decorative, always aria-hidden. */
+  .fn-grid {
+    background-image:
+      linear-gradient(color-mix(in oklab, var(--fn-line) 80%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in oklab, var(--fn-line) 80%, transparent) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  /* Conic highlight that sweeps around a card's edge. The element itself
+     is a 1px "ring" layer placed under the card's content. */
+  .fn-border-beam {
+    background: conic-gradient(
+      from var(--fn-beam-angle),
+      transparent 0deg,
+      transparent 300deg,
+      var(--fn-accent) 340deg,
+      transparent 360deg
+    );
+  }
+
+
 }

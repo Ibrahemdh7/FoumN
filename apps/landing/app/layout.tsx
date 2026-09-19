@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { IBM_Plex_Sans_Arabic, Readex_Pro } from "next/font/google";
-import { meta } from "@/content";
+import { common, meta } from "@/content";
+import { MotionProvider } from "@/components/ui/MotionProvider";
 import "./globals.css";
 
 /**
@@ -61,7 +62,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${ibmPlexSansArabic.variable} ${readexPro.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-dvh bg-bg font-sans text-ink antialiased">{children}</body>
+      <body className="min-h-dvh bg-bg font-sans text-ink antialiased">
+        {/* Keyboard users jump straight past the sticky nav. */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink"
+        >
+          {common.skipToContent}
+        </a>
+        <MotionProvider>{children}</MotionProvider>
+      </body>
     </html>
   );
 }
