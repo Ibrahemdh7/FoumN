@@ -17,7 +17,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "supabase:migrations": "node scripts/supabase-migrations.mjs"
+    "supabase:migrations": "node scripts/supabase-migrations.mjs",
+    "provision": "node scripts/provision.mjs",
+    "provision:verify": "node scripts/provision.mjs --verify-only"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2",

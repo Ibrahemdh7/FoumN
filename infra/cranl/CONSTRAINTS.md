@@ -65,24 +65,52 @@ GitHub (main)
 | `infra/supabase/backup/` | ↘️ من *إلزامي* إلى **دفاع في العمق** — النسخ صارت مُدارة، لكن نسخة منطقية خاصة تبقى ممارسة سليمة |
 | `sql/060_cron_schedules.sql` | ⚠️ يتوقف على إتاحة `pg_cron` — سؤال مفتوح رقم 3 |
 
-## أسئلة مفتوحة — تحتاج `docs.cranl.com` أو لوحة BaaS
+## الأسئلة المفتوحة — بعد توفير نسخة حقيقية (2026-09-19)
 
-مرتّبة بالأهمية. الأول **حاسم**: إن لم يتوفر اتصال Postgres مباشر، فمعمارية
-`packages/db` كلها (Drizzle + `SET LOCAL` + RLS) تحتاج إعادة نظر.
+المؤسس أنشأ backend على CranL BaaS. ما يلي مستخرج من بيانات التوفير الرسمية
+ومن اللوحة — **لا أسرار هنا**، السلسلة الكاملة في `.env` المحلي فقط.
 
-1. 🔴 **هل تُعطي BaaS سلسلة اتصال Postgres مباشرة** (`postgresql://…:5432/postgres`)؟
-   نحتاجها لـ Drizzle وللمعاملات التي تفتح `app.role`/`app.user_id`/`app.org_id`.
-   (Supabase الحقيقية تعطيها؛ يلزم التأكيد أن كرانل تكشفها.)
-2. 🔴 **هل يمكن ضبط Send SMS Hook** في GoTrue لتوجيه OTP إلى Unifonic/Msegat؟
-   بدونها يعود اكتشاف H9/C9: رسائل دولية تُرشَّح للأرقام السعودية.
-3. 🟠 هل `pg_cron` و `pg_net` متاحان؟ إن لا، الجدولة عبر GitHub Actions مجدولة
-   تنادي `/api/cron/*` بـ `CRON_SECRET` (الملف يتخطّى نفسه بـ NOTICE أصلاً).
-4. 🟠 إصدار Postgres في BaaS؟ (Applications يصاحبها Postgres **16** مُدار)
-5. 🟠 **نطاق مخصّص** — النطاق الفرعي «لا يمكن تغييره»؛ هل يمكن ربط
-   `api.foumn.sa`؟ يؤثر على `API_EXTERNAL_URL` وروابط إعادة التوجيه.
-6. 🟡 النسخ الاحتياطي و PITR: ما التواتر؟ وكيف نستعيد؟ وهل نستطيع تصدير نسخة خاصة؟
-7. 🟡 المناطق السعودية المتاحة لـ BaaS تحديداً (Applications: Saudi-4 / Saudi-5)
-8. 🟡 الحدود: حجم القاعدة، الاتصالات المتزامنة، سعة التخزين
+| # | السؤال | الجواب |
+|---|---|---|
+| 1 | 🔴 **اتصال Postgres مباشر؟** | ✅ **نعم.** `postgres://postgres.<user>:<pass>@<host>:5432/postgres` — منفذ **5432 (session)** و**6543 (transaction)**. معمارية `packages/db` كلها صالحة: Drizzle و `withRole()` والسياسات الـ81 تعمل كما صُمِّمت |
+| 4 | إصدار Postgres في BaaS | **17** (لا 16 كما في قواعد Applications) — يطابق `supabase/config.toml` |
+| 8 | تخزين متوافق مع S3 | ✅ نقطة نهاية `/storage/v1/s3`، المنطقة `local` |
+| — | واجهة MCP | ✅ `/mcp` — مُسجَّلة في `.mcp.json` بالمستودع |
+| 2 | 🔴 **ضبط Send SMS Hook؟** | ⏳ **لم يُؤكَّد بعد** — يُفحص من اللوحة: Authentication → Hooks |
+| 3 | `pg_cron` / `pg_net` | ⏳ يُفحص بـ `pnpm --filter @foumn/db provision` أو من Database → Extensions |
+| 5 | نطاق مخصّص | ⏳ النطاق الفرعي يُولَّد تلقائياً؛ هل يقبل `api.foumn.sa`؟ |
+| 6 | النسخ الاحتياطي و PITR | ⏳ التواتر وإجراء الاستعادة |
+
+### ⚠️ اكتشاف يغيّر حسابات الأمان
+
+نقاط النهاية المتاحة على النسخة: `/rest/v1/` · `/auth/v1/` · `/storage/v1/` ·
+`/realtime/v1/` · `/functions/v1/`.
+
+أي أن **PostgREST يعمل ومكشوف للإنترنت** بمفتاح عام. فسياسات RLS عندنا ليست
+طبقة دفاع داخلية — هي **الحاجز الوحيد** بين الإنترنت وبيانات المضيفين
+والشركاء.
+
+اختبرتُ هذا فعلياً: طلب لا يضبط `app.role` (وهو ما يحدث في كل طلب يصل عبر
+PostgREST) يرى **صفر صفوف** في كل جدول وكل عرض — `turnover_tasks`،
+`bookings`، `organizations`، `partner_visible_tasks`، `host_ops_tasks`.
+**المنع هو الافتراض، لا السماح.** وهذه خاصية مقصودة في التصميم لا صدفة:
+`current_app_role()` تعيد NULL فتسقط كل السياسات.
+
+لكنها تعني أيضاً أن أي سياسة مستقبلية تُكتب بشرط متساهل تفتح ثغرة على
+الإنترنت مباشرةً، لا على شبكة داخلية. لذلك: `pnpm --filter @foumn/db
+provision:verify` بعد كل تغيير على `sql/010` أو `sql/011`.
+
+### التحقق من نسختك
+
+```powershell
+$env:DATABASE_URL       = "postgres://postgres.<user>:<pass>@<host>:5432/postgres"
+$env:FOUMN_APP_PASSWORD = "<كلمة مرور جديدة لدور التطبيق>"
+pnpm --filter @foumn/db provision          # ينشئ الدور + يطبّق SQL + يختبر
+pnpm --filter @foumn/db provision:verify   # اختبارات فقط
+```
+
+يُشغَّل **من جهازك**: بروكسي الخروج في جلسات Claude السحابية يحجب `cranl.net`
+(‏403 على CONNECT)، فلا يمكن تشغيله من هناك.
 
 ---
 
