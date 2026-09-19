@@ -75,7 +75,13 @@ const sql = postgres(url, { max: 1, idle_timeout: 20, connect_timeout: 15, onnot
  */
 function appConnection() {
   const u = new URL(url);
-  u.username = "foumn_app";
+  // مجمّع Supabase (Supavisor) يتطلّب معرّف المستأجر **داخل اسم المستخدم**
+  // بصيغة <role>.<tenant> — اسم المستخدم الإداري هنا مثلاً "postgres.ibrahim".
+  // بدون اللاحقة يردّ المجمّع (ENOIDENTIFIER) no tenant identifier provided
+  // قبل أن يصل الطلب إلى Postgres أصلاً، فتفشل كل الاختبارات الأمنية بخطأ
+  // اتصال لا بخطأ صلاحيات — وهو إنذار كاذب مُضلِّل.
+  const tenant = decodeURIComponent(u.username).split(".").slice(1).join(".");
+  u.username = tenant ? `foumn_app.${tenant}` : "foumn_app";
   u.password = appPassword;
   return postgres(u.toString(), { max: 1, idle_timeout: 20, connect_timeout: 15, onnotice: () => {} });
 }

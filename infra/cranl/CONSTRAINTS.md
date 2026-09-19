@@ -75,9 +75,10 @@ GitHub (main)
 | 1 | 🔴 **اتصال Postgres مباشر؟** | ✅ **نعم.** `postgres://postgres.<user>:<pass>@<host>:5432/postgres` — منفذ **5432 (session)** و**6543 (transaction)**. معمارية `packages/db` كلها صالحة: Drizzle و `withRole()` والسياسات الـ81 تعمل كما صُمِّمت |
 | 4 | إصدار Postgres في BaaS | **17** (لا 16 كما في قواعد Applications) — يطابق `supabase/config.toml` |
 | 8 | تخزين متوافق مع S3 | ✅ نقطة نهاية `/storage/v1/s3`، المنطقة `local` |
-| — | واجهة MCP | ✅ `/mcp` — مُسجَّلة في `.mcp.json` بالمستودع |
+| — | واجهة MCP | ⛔ **محجوبة عند كرانل.** مُسجَّلة في `.mcp.json` ومعتمدة في `.claude/settings.json`، لكن `POST /mcp` يردّ `403 RBAC: access denied` مع كل صيغة اعتماد — بما فيها المفتاح السري الذي يفتح `/rest/v1/` بنجاح. سياسة RBAC على هذا المسار غير ممنوحة للحساب؛ يحتاج طلباً لكرانل |
+| — | 🔑 **صيغة اسم المستخدم للمجمّع** | ⚠️ **قيد غير موثّق اكتُشف 2026-09-20.** Supavisor يتطلّب معرّف المستأجر **داخل اسم المستخدم**: `<role>.<tenant>`. أي `foumn_app` وحده يُرفض قبل بلوغ Postgres بـ`(ENOIDENTIFIER) no tenant identifier provided`. الصيغة الصحيحة: **`foumn_app.ibrahim`**. ينطبق على `DATABASE_URL` للتطبيق وعلى أي أداة تتصل بدور غير `postgres` |
 | 2 | 🔴 **ضبط Send SMS Hook؟** | ⏳ **لم يُؤكَّد بعد** — يُفحص من اللوحة: Authentication → Hooks |
-| 3 | `pg_cron` / `pg_net` | ⏳ يُفحص بـ `npm run provision` --workspace=@foumn/db أو من Database → Extensions |
+| 3 | `pg_cron` / `pg_net` | ✅ **محسوم 2026-09-20.** كلاهما مثبّت على النسخة بعد تطبيق `001_extensions.sql`: `pg_cron` 1.6.4 و`pg_net` 0.20.3 و`pg_trgm` و`pgcrypto`. الجدولة عبر `pg_cron` قائمة — **لا حاجة لبديل GitHub Actions** |
 | 5 | نطاق مخصّص | ⏳ النطاق الفرعي يُولَّد تلقائياً؛ هل يقبل `api.foumn.sa`؟ |
 | 6 | النسخ الاحتياطي و PITR | ⏳ التواتر وإجراء الاستعادة |
 
