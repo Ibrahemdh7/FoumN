@@ -1,77 +1,113 @@
 import { audiences } from "@/content";
-import { SectionHeading } from "./Problem";
+import type { IconName } from "@/content/icons";
+import { Dots } from "./ui/Backdrop";
+import { IconTile, InlineIcon } from "./ui/IconTile";
+import { Reveal } from "./ui/Reveal";
+import { SectionHeading } from "./ui/SectionHeading";
+import { BuildingsScene, VanScene } from "./illustrations/AudienceScenes";
 
 export function Audiences() {
   return (
     <section
       id="partners"
       aria-labelledby="audiences-heading"
-      className="border-b border-line bg-surface"
+      className="relative overflow-hidden bg-surface"
     >
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
-        <SectionHeading id="audiences-heading" heading={audiences.heading} />
+      <Dots className="opacity-50" />
+      <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+        <SectionHeading
+          id="audiences-heading"
+          eyebrow={audiences.eyebrow}
+          eyebrowIcon="UsersThree"
+          heading={audiences.heading}
+          subheading={audiences.subheading}
+          align="center"
+        />
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          <AudienceCard {...audiences.host} accent="accent" />
-          <AudienceCard {...audiences.partner} accent="ink" />
+        <div className="mt-12 grid gap-6 lg:grid-cols-2">
+          <AudienceCard
+            {...audiences.host}
+            scene={<BuildingsScene label={audiences.host.illustrationAria} />}
+            tone="accent"
+          />
+          <AudienceCard
+            {...audiences.partner}
+            scene={<VanScene label={audiences.partner.illustrationAria} className="rtl:-scale-x-100" />}
+            tone="ink"
+            delay={0.1}
+          />
         </div>
       </div>
     </section>
   );
 }
 
+type Item = { icon: IconName; label: string };
+
 function AudienceCard({
+  icon,
   title,
   wants,
   wantsList,
   gets,
   getsList,
-  accent,
+  scene,
+  tone,
+  delay = 0,
 }: {
+  icon: IconName;
   title: string;
   wants: string;
-  wantsList: string[];
+  wantsList: Item[];
   gets: string;
-  getsList: string[];
-  accent: "accent" | "ink";
+  getsList: Item[];
+  scene: React.ReactNode;
+  tone: "accent" | "ink";
+  delay?: number;
 }) {
   return (
-    <div className="rounded-3xl border border-line bg-bg p-6 sm:p-8">
-      <h3 className="font-display text-xl font-bold text-ink">{title}</h3>
+    <Reveal
+      as="article"
+      delay={delay}
+      className="flex flex-col overflow-hidden rounded-2xl border border-line bg-bg shadow-sm"
+    >
+      <div className="relative h-44 border-b border-line bg-surface-2/60 p-4">
+        {scene}
+        <IconTile
+          icon={icon}
+          tone={tone}
+          size="md"
+          className="absolute bottom-4 start-4 border border-line bg-surface shadow-md"
+        />
+      </div>
 
-      <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">{wants}</p>
-      <ul className="mt-2 flex flex-col gap-1.5">
-        {wantsList.map((item) => (
-          <li key={item} className="text-sm text-muted">
-            {item}
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-1 flex-col gap-6 p-6 sm:p-8">
+        <h3 className="font-display text-2xl font-bold text-ink">{title}</h3>
 
-      <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-muted">{gets}</p>
-      <ul className="mt-2 flex flex-col gap-2">
-        {getsList.map((item) => (
-          <li key={item} className="flex items-start gap-2.5 text-sm text-ink">
-            <span
-              className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
-                accent === "accent" ? "bg-accent-soft text-accent-text" : "bg-surface-2 text-ink"
-              }`}
-              aria-hidden
-            >
-              <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-                <path
-                  d="M2 5.7l1.8 1.8L9 2.3"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            {item}
-          </li>
-        ))}
-      </ul>
-    </div>
+        <div>
+          <p className="text-xs font-semibold text-muted">{wants}</p>
+          <ul className="mt-2.5 flex flex-col gap-2">
+            {wantsList.map((item) => (
+              <li key={item.label} className="flex items-center gap-2.5 text-sm text-muted">
+                <InlineIcon icon={item.icon} size={20} className="text-muted" />
+                {item.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+          <p className="text-xs font-semibold text-accent-text">{gets}</p>
+          <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            {getsList.map((item) => (
+              <li key={item.label} className="flex items-center gap-2.5 text-sm text-ink">
+                <IconTile icon={item.icon} tone={tone} size="sm" />
+                {item.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Reveal>
   );
 }

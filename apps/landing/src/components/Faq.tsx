@@ -1,39 +1,44 @@
 import { faq } from "@/content";
-import { SectionHeading } from "./Problem";
+import { IconTile, InlineIcon } from "./ui/IconTile";
+import { Reveal } from "./ui/Reveal";
+import { SectionHeading } from "./ui/SectionHeading";
 
 /** Native <details>/<summary> accordion — accessible and keyboard-operable
  * without shipping any client JS for what is, on a marketing page, purely
- * progressive disclosure. */
+ * progressive disclosure. Deliberately narrow even at 1440: Q&A reads best
+ * in a short measure. */
 export function Faq() {
   return (
-    <section id="faq" aria-labelledby="faq-heading" className="border-b border-line bg-bg">
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:py-20">
-        <SectionHeading id="faq-heading" heading={faq.heading} />
+    <section id="faq" aria-labelledby="faq-heading" className="bg-bg">
+      <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6 sm:py-24">
+        <SectionHeading
+          id="faq-heading"
+          eyebrow={faq.eyebrow}
+          eyebrowIcon="Question"
+          heading={faq.heading}
+          subheading={faq.subheading}
+          align="center"
+        />
 
-        <div className="mt-8 flex flex-col gap-3">
-          {faq.items.map((item) => (
-            <details
-              key={item.question}
-              className="group rounded-2xl border border-line bg-surface open:border-accent"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-display text-base font-semibold text-ink marker:content-none">
-                {item.question}
-                <span
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted transition-transform group-open:rotate-45"
-                  aria-hidden
-                >
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path
-                      d="M6 1v10M1 6h10"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </span>
-              </summary>
-              <p className="px-5 pb-4 text-sm leading-relaxed text-muted">{item.answer}</p>
-            </details>
+        <div className="mt-10 flex flex-col gap-3">
+          {faq.items.map((item, index) => (
+            <Reveal key={item.question} delay={index * 0.05} y={10}>
+              <details className="group rounded-2xl border border-line bg-surface shadow-sm transition-[border-color,box-shadow] open:border-accent/50 open:shadow-md">
+                <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-4 font-display text-base font-semibold text-ink sm:px-5">
+                  <IconTile icon={item.icon} size="sm" />
+                  <span className="flex-1">{item.question}</span>
+                  <span
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted transition-transform duration-200 group-open:rotate-45 group-open:bg-accent-soft group-open:text-accent-text"
+                    aria-hidden
+                  >
+                    <InlineIcon icon="Plus" size={16} />
+                  </span>
+                </summary>
+                <p className="px-4 pb-5 ps-[4.25rem] text-sm leading-relaxed text-muted sm:px-5 sm:ps-[4.5rem]">
+                  {item.answer}
+                </p>
+              </details>
+            </Reveal>
           ))}
         </div>
       </div>

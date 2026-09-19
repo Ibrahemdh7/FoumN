@@ -7,8 +7,13 @@
 |---|---|---|
 | `home/` | الصفحة الرئيسية | التركيبة الكاملة: البطل (Hero) ← المشكلة ← لمن هذا (المضيف/الشريك/العامل) ← كيف يعمل ← الدليل/الثقة ← الضمان ← الأسعار ← الأسئلة الشائعة ← نموذج قائمة الانتظار ← تذييل |
 
-**ملاحظة:** المكوّنات الحالية لهذه الصفحة مبنية فعلاً بنص عربي مؤقت في `apps/landing/src/components/`
-(`Hero.tsx`, `Problem.tsx`, `Audiences.tsx`, `HowItWorks.tsx`, `Evidence.tsx`, `Guarantee.tsx`,
-`Pricing.tsx`, `Faq.tsx`, `WaitlistSection.tsx`, `Footer.tsx`). أي تصميم Stitch لهذه الصفحة هو
-**إعادة تصميم بصري** لنفس البنية والمحتوى، وليس بنية جديدة — إن احتاج قسم إضافي أو حذف قسم،
-سجّله في "أسئلة مفتوحة" داخل `home/spec.md` قبل اعتماده.
+**ملاحظة:** المكوّنات الحالية لهذه الصفحة مبنية فعلاً بنص عربي نهائي في `apps/landing/src/components/`
+(`Hero.tsx`, `HeroMockup.tsx`, `Integrations.tsx`, `Problem.tsx`, `HowItWorks.tsx`, `Evidence.tsx`,
+`Audiences.tsx`, `Pricing.tsx`, `Guarantee.tsx`, `Faq.tsx`, `WaitlistSection.tsx`, `Footer.tsx`).
+أي تصميم Stitch لهذه الصفحة هو **إعادة تصميم بصري** لنفس البنية والمحتوى، وليس بنية جديدة — إن
+احتاج قسم إضافي أو حذف قسم، سجّله في "أسئلة مفتوحة" داخل `home/spec.md` قبل اعتماده.
+
+**المرجع البصري الحالي (2026-09-20):** لا يوجد تصميم Stitch لهذه الصفحة بعد؛ التنفيذ الحالي هو
+المرجع، وعقده التصميمي في `openspec/changes/0002-landing-page-redesign/visual-direction.md`
+(الموتيف «قوس الجاهزية»، أيقونات Phosphor duotone، الرسوم SVG من التوكنز). أي تصميم Stitch لاحق
+يبدأ من هناك ويُقاس عليه، لا على القالب المسطّح السابق.

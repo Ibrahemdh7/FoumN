@@ -1,194 +1,165 @@
+import { ProgressBar, StatusBadge } from "@foumn/ui";
 import { evidence } from "@/content";
-import { SectionHeading } from "./Problem";
+import { Glow } from "./ui/Backdrop";
+import { DeviceFrame } from "./ui/DeviceFrame";
+import { IconTile, InlineIcon } from "./ui/IconTile";
+import { Reveal } from "./ui/Reveal";
+import { SectionHeading } from "./ui/SectionHeading";
+import { RoomScene } from "./illustrations/RoomScene";
+import { KitScene } from "./illustrations/PricingScenes";
 
 /**
- * Stylised before/after report card. No photo assets — the "photos" are
- * drawn as small abstract room illustrations in inline SVG, colour-coded
- * with the same status tokens used across FoumN (muted → done), so a
- * placeholder reads as "messy → tidy" without needing real imagery.
+ * The photo report as the host actually receives it: on their phone, from
+ * a WhatsApp link. Product pieces (StatusBadge, ProgressBar) are the shared
+ * @foumn/ui components; everything photographic is drawn.
  */
 export function Evidence() {
   return (
-    <section aria-labelledby="evidence-heading" className="border-b border-line bg-bg">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
-        <SectionHeading
-          id="evidence-heading"
-          heading={evidence.heading}
-          subheading={evidence.subheading}
-        />
-
-        <div className="mt-10 overflow-hidden rounded-3xl border border-line bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2 px-6 py-4">
-            <span className="font-display text-sm font-semibold text-ink">
-              {evidence.reportLabel}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-status-done-soft px-2.5 py-1 text-xs font-semibold text-status-done-text">
-              <span className="size-1.5 rounded-full bg-status-done" aria-hidden />
-              مكتملة
-            </span>
+    <section aria-labelledby="evidence-heading" className="relative overflow-hidden bg-bg">
+      <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+        <div className="grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10">
+          <div>
+            <SectionHeading
+              id="evidence-heading"
+              eyebrow={evidence.eyebrow}
+              eyebrowIcon="Camera"
+              heading={evidence.heading}
+              subheading={evidence.subheading}
+            />
+            <ul className="mt-10 flex flex-col gap-6">
+              {evidence.benefits.map((benefit, index) => (
+                <Reveal as="li" key={benefit.title} delay={index * 0.1} className="flex gap-4">
+                  <IconTile icon={benefit.icon} size="md" />
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-ink">{benefit.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">{benefit.body}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </ul>
           </div>
 
-          <div className="grid gap-6 p-6 lg:grid-cols-[1.3fr_1fr] lg:p-8">
-            {/* Before / after photo cards */}
-            <div className="grid grid-cols-2 gap-4">
-              <RoomPlaceholder variant="before" label={evidence.before} />
-              <RoomPlaceholder variant="after" label={evidence.after} />
-            </div>
-
-            {/* Checklist + kit + invoice */}
-            <div className="flex flex-col gap-4">
-              <ul className="flex flex-col gap-2" aria-label="قائمة التحقق">
-                {evidence.checklist.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-center gap-2.5 rounded-xl border border-line bg-bg px-3 py-2.5 text-sm text-ink"
-                  >
-                    <CheckSquare />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="flex items-center gap-3 rounded-xl border border-kit/30 bg-kit-soft px-3 py-2.5">
-                <KitIcon />
-                <span className="text-sm font-medium text-kit-text">{evidence.kitLabel}</span>
-              </div>
-
-              <div className="mt-auto flex items-center justify-between gap-3 rounded-xl border border-line-strong border-dashed bg-bg px-3 py-3">
-                <div className="flex items-center gap-2.5">
-                  <ReceiptIcon />
-                  <div>
-                    <p className="text-xs font-semibold text-muted">{evidence.invoiceLabel}</p>
-                    <p className="text-sm text-ink">{evidence.invoiceLine}</p>
+          <Reveal y={28} className="relative lg:order-first">
+            <Glow className="start-1/2 top-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 opacity-80 rtl:translate-x-1/2" />
+            <div className="relative">
+              <ReportMockup />
+              {/* WhatsApp notification hovering over the phone */}
+              <div className="absolute -top-10 end-0 z-20 w-[min(17rem,62%)] animate-float sm:-top-4 sm:-end-6">
+                <div className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3 shadow-lg">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-status-done-soft text-status-done-text">
+                    <InlineIcon icon={evidence.notification.icon} size={20} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-semibold text-muted">
+                        {evidence.notification.title}
+                      </p>
+                      <span className="text-[10px] text-muted">{evidence.notification.time}</span>
+                    </div>
+                    <p className="text-xs font-medium text-ink">{evidence.notification.body}</p>
                   </div>
                 </div>
-                <span className="font-display text-base font-bold text-ink">
-                  {evidence.invoiceAmount}
-                </span>
               </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>
   );
 }
 
-function RoomPlaceholder({ variant, label }: { variant: "before" | "after"; label: string }) {
-  const isAfter = variant === "after";
+function ReportMockup() {
+  const total = evidence.checklist.length;
   return (
-    <div className="overflow-hidden rounded-2xl border border-line">
-      <svg
-        viewBox="0 0 160 120"
-        className="block w-full"
-        role="img"
-        aria-label={isAfter ? "توضيح غرفة بعد التنظيف" : "توضيح غرفة قبل التنظيف"}
-      >
-        <rect width="160" height="120" fill={isAfter ? "var(--fn-surface-2)" : "var(--fn-line)"} />
-        {/* window */}
-        <rect
-          x="112"
-          y="14"
-          width="34"
-          height="26"
-          rx="2"
-          fill={isAfter ? "var(--fn-accent-soft)" : "var(--fn-surface)"}
-        />
-        <line x1="129" y1="14" x2="129" y2="40" stroke="var(--fn-line-strong)" strokeWidth="1.5" />
-        {/* bed / sofa */}
-        <rect
-          x="14"
-          y={isAfter ? 58 : 62}
-          width={isAfter ? 76 : 70}
-          height="30"
-          rx="4"
-          fill="var(--fn-surface)"
-          stroke="var(--fn-line-strong)"
-          strokeWidth={isAfter ? 1 : 1.5}
-          transform={isAfter ? undefined : "rotate(-2 49 77)"}
-        />
-        {isAfter ? (
-          <rect x="20" y="64" width="64" height="8" rx="4" fill="var(--fn-accent-soft)" />
-        ) : (
-          <>
-            <rect
-              x="26"
-              y="70"
-              width="34"
-              height="7"
-              rx="3.5"
-              fill="var(--fn-line-strong)"
-              transform="rotate(3 43 73)"
-            />
-            <circle cx="100" cy="98" r="3" fill="var(--fn-status-needs-attention)" />
-          </>
-        )}
-        {/* floor line */}
-        <line x1="0" y1="104" x2="160" y2="104" stroke="var(--fn-line-strong)" strokeWidth="1" />
-        {isAfter ? <circle cx="140" cy="98" r="4" fill="var(--fn-accent)" /> : null}
-      </svg>
-      <p
-        className={`px-3 py-2 text-center text-xs font-semibold ${
-          isAfter ? "bg-status-done-soft text-status-done-text" : "bg-surface-2 text-muted"
-        }`}
+    <DeviceFrame label={evidence.phoneAria}>
+      <div className="px-4 pb-5 pt-9 text-start">
+        <p className="text-[11px] text-muted">{evidence.reportUnit}</p>
+        <div className="mt-0.5 flex items-center justify-between gap-2">
+          <p className="font-display text-sm font-bold text-ink">{evidence.reportLabel}</p>
+          <StatusBadge status="completed" />
+        </div>
+
+        <p className="mt-4 text-[11px] font-semibold text-muted">{evidence.photosLabel}</p>
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
+          <PhotoTile label={evidence.before} tone="muted">
+            <RoomScene variant="before" label={evidence.beforeAlt} />
+          </PhotoTile>
+          <PhotoTile label={evidence.after} tone="done">
+            <RoomScene variant="after" label={evidence.afterAlt} />
+          </PhotoTile>
+        </div>
+
+        {/* ProgressBar renders the label + "4 / 4" count itself — no separate header row. */}
+        <ProgressBar label={evidence.checklistLabel} value={total} max={total} className="mt-4" />
+        <ul className="mt-2 flex flex-col gap-1.5">
+          {evidence.checklist.map((item, index) => (
+            <Reveal
+              as="li"
+              key={item.label}
+              delay={0.2 + index * 0.12}
+              y={6}
+              className="flex items-center gap-2 rounded-lg bg-surface px-2.5 py-2 text-xs text-ink shadow-sm"
+            >
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-status-done-soft text-status-done-text">
+                <InlineIcon icon="Check" size={12} />
+              </span>
+              <InlineIcon icon={item.icon} size={16} className="text-accent" />
+              <span className="truncate">{item.label}</span>
+            </Reveal>
+          ))}
+        </ul>
+
+        <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-kit/30 bg-kit-soft px-2.5 py-2">
+          <span className="size-9 shrink-0 overflow-hidden rounded-lg bg-surface/70">
+            <KitScene label={evidence.kitLabel} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-kit-text">{evidence.kitLabel}</p>
+            <p className="text-[10px] text-kit-text/80">{evidence.kitSub}</p>
+          </div>
+          <InlineIcon icon={evidence.kitIcon} size={18} className="ms-auto text-kit-text" />
+        </div>
+
+        <div className="mt-2.5 flex items-center gap-2.5 rounded-xl border border-dashed border-line-strong bg-surface px-2.5 py-2">
+          <span
+            role="img"
+            aria-label={evidence.qrAria}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink"
+          >
+            <InlineIcon icon={evidence.invoiceIcon} size={24} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-semibold text-muted">{evidence.invoiceLabel}</p>
+            <p className="truncate text-xs text-ink">{evidence.invoiceLine}</p>
+          </div>
+          <span className="font-display text-sm font-bold text-ink">{evidence.invoiceAmount}</span>
+        </div>
+      </div>
+    </DeviceFrame>
+  );
+}
+
+function PhotoTile({
+  label,
+  tone,
+  children,
+}: {
+  label: string;
+  tone: "muted" | "done";
+  children: React.ReactNode;
+}) {
+  return (
+    <figure className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="aspect-[4/3]">{children}</div>
+      <figcaption
+        className={
+          tone === "done"
+            ? "bg-status-done-soft px-2 py-1 text-center text-[11px] font-semibold text-status-done-text"
+            : "bg-surface-2 px-2 py-1 text-center text-[11px] font-semibold text-muted"
+        }
       >
         {label}
-      </p>
-    </div>
-  );
-}
-
-function CheckSquare() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden className="shrink-0">
-      <rect width="18" height="18" rx="5" fill="var(--fn-status-done-soft)" />
-      <path
-        d="M5 9.3l2.4 2.4L13 6.2"
-        stroke="var(--fn-status-done-text)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function KitIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden className="shrink-0">
-      <rect
-        x="2"
-        y="7"
-        width="18"
-        height="12"
-        rx="2"
-        fill="var(--fn-kit-soft)"
-        stroke="var(--fn-kit)"
-        strokeWidth="1.3"
-      />
-      <path
-        d="M7 7V5.5A2.5 2.5 0 0 1 9.5 3h3A2.5 2.5 0 0 1 15 5.5V7"
-        stroke="var(--fn-kit)"
-        strokeWidth="1.3"
-      />
-      <line x1="2" y1="12" x2="20" y2="12" stroke="var(--fn-kit)" strokeWidth="1.3" />
-    </svg>
-  );
-}
-
-function ReceiptIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden className="shrink-0">
-      <path
-        d="M5 2h10v16l-2-1.3L11 18l-2-1.3L7 18l-2-1.3V2Z"
-        fill="var(--fn-surface)"
-        stroke="var(--fn-line-strong)"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      <line x1="7.5" y1="6" x2="12.5" y2="6" stroke="var(--fn-line-strong)" strokeWidth="1" />
-      <line x1="7.5" y1="9" x2="12.5" y2="9" stroke="var(--fn-line-strong)" strokeWidth="1" />
-      <line x1="7.5" y1="12" x2="10.5" y2="12" stroke="var(--fn-line-strong)" strokeWidth="1" />
-    </svg>
+      </figcaption>
+    </figure>
   );
 }

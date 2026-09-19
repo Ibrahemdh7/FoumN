@@ -250,3 +250,46 @@
     }
   }
 }
+
+/*
+ * Elevation + motion tokens — the CSS half of `design/tokens/foumn-tokens.json`
+ * (`shadows`, `motion`) and DESIGN.md "سلّم التباعد والحواف والظلال". Light
+ * shadows are ink-tinted; in dark mode surfaces read elevation from their 1px
+ * `--fn-line` border instead (DESIGN.md), so the shadows are reduced to a
+ * faint contact shadow rather than removed outright.
+ */
+:root {
+  --fn-shadow-sm: 0 1px 2px rgba(19, 37, 42, 0.06);
+  --fn-shadow-md: 0 4px 12px rgba(19, 37, 42, 0.1);
+  --fn-shadow-lg: 0 12px 32px rgba(19, 37, 42, 0.16);
+
+  --fn-duration-fast: 120ms;
+  --fn-duration-base: 200ms;
+  --fn-ease: ease-out;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fn-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --fn-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
+    --fn-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+}
+
+:root[data-theme="dark"] {
+  --fn-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --fn-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --fn-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* Tailwind's `shadow-sm|md|lg` and `duration-fast|base` / `ease-fn` now
+   resolve to the brand tokens above instead of Tailwind's defaults. */
+@theme inline {
+  --shadow-sm: var(--fn-shadow-sm);
+  --shadow-md: var(--fn-shadow-md);
+  --shadow-lg: var(--fn-shadow-lg);
+
+  --duration-fast: var(--fn-duration-fast);
+  --duration-base: var(--fn-duration-base);
+  --ease-fn: var(--fn-ease);
+}
