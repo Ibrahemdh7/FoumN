@@ -6,9 +6,27 @@ node_modules
 .turbo
 dist
 
-# env files (keep the example)
+# ═══ أسرار — لا يُستثنى من هذا القسم شيء إلا .env.example ═══
+# قاعدة: أي ملف قد يحمل مفتاحاً أو كلمة مرور يُمنع افتراضياً.
 .env*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+# ملفات اعتماد سحابية شائعة تُنشأ محلياً بلا قصد
+**/service-account*.json
+**/gcp-credentials*.json
+**/*credentials*.json
+!**/package*.json
+.npmrc.local
+.supabase/
+# مخرجات أدوات قد تلتقط أسراراً في سجلاتها أو لقطاتها
+*.log
+!npm-debug.log*
+.playwright-mcp/
 
 # testing / reports
 playwright-report
