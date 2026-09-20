@@ -14,7 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17-alpine
+        # postgres:17 (Debian bookworm), NOT -alpine: pgTAP is shipped as the
+        # PGDG package `postgresql-17-pgtap`, and only the Debian image has
+        # apt.postgresql.org configured — Alpine has no pgTAP package at all.
+        # The major version stays 17 to match the target instance.
+        image: postgres:17
         env:
           POSTGRES_DB: foumn
           POSTGRES_USER: foumn
@@ -27,7 +31,22 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      # `foumn` is the OWNER of every table here (POSTGRES_USER owns the db it
+      # creates). Owners are exempt from RLS, so this connection is only ever
+      # used for migrations and fixtures — never to assert an isolation claim.
       DATABASE_URL: postgres://foumn:foumn@localhost:5432/foumn
+      # DIRECT_URL is the owner/session connection the db scripts expect
+      # (port 5432, never the 6543 transaction pool). The pgTAP runner derives
+      # the non-owner login from it the same way provision.mjs does: it takes
+      # everything after the first dot in the username as the pooler tenant and
+      # rebuilds the user as `foumn_app[.<tenant>]`. There is no pooler in CI
+      # and this username carries no dot, so the derived login is a bare
+      # `foumn_app` — which is exactly what a direct connection needs.
+      DIRECT_URL: postgres://foumn:foumn@localhost:5432/foumn
+      # Throwaway password for the CI-only non-owner role. Not a secret: this
+      # database exists for the length of one job and is never reachable from
+      # outside the runner. A real deployment sets this out of band.
+      FOUMN_APP_PASSWORD: ci-only-foumn-app-password
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,44 +66,130 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Apply SQL schema (packages/db/sql) to the CI database
-        run: |
-          set -e
-          if [ -d packages/db/sql ] && [ -n "$(ls -A packages/db/sql/*.sql 2>/dev/null)" ]; then
-            for f in $(ls packages/db/sql/*.sql | sort); do
-              echo "Applying $f"
-              PGPASSWORD=foumn psql -h localhost -U foumn -d foumn -v ON_ERROR_STOP=1 -f "$f"
-            done
-          else
-            echo "No SQL files found in packages/db/sql yet, skipping."
-          fi
-
-      - name: Run pgTAP database tests
-        # TODO(1): the default postgres:17-alpine image does not ship the pgTAP
-        # extension, so this step is allowed to fail for now. Switch to an
-        # image with pgTAP preinstalled (or install it in a setup step) and
-        # drop continue-on-error once that lands.
-        # TODO(2) — finding ci-03, 2026-09-20: this runs as `foumn`, which OWNS
-        # the tables, and Postgres exempts owners from RLS unless FORCE ROW
-        # LEVEL SECURITY is set. Every isolation assertion would therefore pass
-        # vacuously. Before dropping continue-on-error, run the tests through a
-        # non-owner role (foumn_app) exactly as provision.mjs does — otherwise
-        # a green CI would be actively misleading about the RLS boundary.
-        continue-on-error: true
-        run: |
-          set -e
-          PGPASSWORD=foumn psql -h localhost -U foumn -d foumn -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pgtap;"
-          if [ -d packages/db/tests/pgtap ] && [ -n "$(ls -A packages/db/tests/pgtap/*.sql 2>/dev/null)" ]; then
-            for f in $(ls packages/db/tests/pgtap/*.sql | sort); do
-              echo "Running pgTAP test $f"
-              PGPASSWORD=foumn psql -h localhost -U foumn -d foumn -v ON_ERROR_STOP=1 -f "$f"
-            done
-          else
-            echo "No pgTAP test files found yet, skipping."
-          fi
-
+      # Unit tests run BEFORE the database steps on purpose. They need no
+      # Postgres at all (every test in the monorepo is pure — the two files
+      # that mention a connection string, packages/db/src/client.test.ts and
+      # scripts/pgtap.test.mjs, test pure functions and open no socket), and
+      # the pgTAP gate below is expected to be red for a while. A failed step
+      # skips every later step in the job, so with vitest last a red gate
+      # would have buried the unit-test result and one broken thing would
+      # hide another. This order reports the cheap, independent signal first.
       - name: Unit tests (vitest)
         run: npm run test
+
+      - name: Install pgTAP into the Postgres service container
+        run: |
+          set -euo pipefail
+          # pgTAP is pure SQL/PL-pgSQL — no shared library, so dropping its
+          # extension files into the server needs no restart, just a
+          # `create extension` afterwards.
+          docker exec -u 0 "${{ job.services.postgres.id }}" bash -c \
+            'apt-get update -qq && apt-get install -y -qq --no-install-recommends postgresql-17-pgtap'
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -c "create extension if not exists pgtap"
+          echo -n "pgTAP version installed: "
+          psql "$DIRECT_URL" -tAc "select extversion from pg_extension where extname = 'pgtap'"
+
+      - name: Create the non-owner application role
+        run: |
+          set -euo pipefail
+          # sql/010_rls_policies.sql creates this role too, and every GRANT it
+          # needs lives in 010 and 011 — none of that is duplicated here. This
+          # step only guarantees the role exists *with a password* before those
+          # files run, because 011 silently skips its column-level
+          # REVOKE/GRANT block when the role is missing.
+          #
+          # nobypassrls + nosuperuser are the point of the whole exercise: this
+          # login is subject to RLS, so an isolation assertion made through it
+          # can actually fail.
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -v pw="$FOUMN_APP_PASSWORD" <<'SQL'
+          do $$
+          begin
+            if not exists (select 1 from pg_roles where rolname = 'foumn_app') then
+              create role foumn_app login nosuperuser nocreatedb nocreaterole nobypassrls;
+            end if;
+          end
+          $$;
+          alter role foumn_app
+            with login nosuperuser nocreatedb nocreaterole nobypassrls password :'pw';
+          SQL
+          psql "$DIRECT_URL" -tAc \
+            "select 'foumn_app: bypassrls=' || rolbypassrls || ' superuser=' || rolsuper
+               from pg_roles where rolname = 'foumn_app'"
+
+      - name: Create the table shape (generated Drizzle migration)
+        run: |
+          set -euo pipefail
+          # The numbered migration files add RLS, functions and triggers ON TOP
+          # of tables that already exist — they contain no CREATE TABLE. The
+          # table shape comes from the Drizzle schema. CI applies the generated
+          # migration rather than `drizzle-kit push`, which is interactive
+          # (drizzle.config.ts sets strict: true) and would hang here.
+          shopt -s nullglob
+          files=(packages/db/drizzle/*.sql)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::no generated migration found under packages/db/drizzle" >&2
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            echo "Applying $f"
+            psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f "$f"
+          done
+
+      - name: Apply SQL schema (packages/db/sql) to the CI database
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(packages/db/sql/*.sql)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No SQL files found yet, skipping."
+            exit 0
+          fi
+          for f in "${files[@]}"; do
+            echo "Applying $f"
+            psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f "$f"
+          done
+
+      - name: Load the pgTAP test helpers as the owner
+        run: |
+          set -euo pipefail
+          # 000_helpers.sql DEFINES functions in schema public, so it has to run
+          # as the owner; the least-privileged login gets DML only and is
+          # granted EXECUTE on them by this same file. It is deliberately not
+          # part of the suite itself — it has no plan()/finish().
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f packages/db/tests/pgtap/000_helpers.sql
+
+      - name: Prove the pgTAP harness can fail (negative control)
+        env:
+          FOUMN_PGTAP_SELFCHECK: "1"
+        run: |
+          set -uo pipefail
+          # 999_harness_selfcheck.sql asks the database itself whether the
+          # connected role is an owner / superuser / BYPASSRLS, and behind this
+          # switch also raises one deliberate failure. The expected outcome is a
+          # NON-ZERO exit: if the harness reports that failure as success it
+          # cannot detect failures at all, and every green result below it would
+          # be worthless. This step runs before the real suite for that reason.
+          if npm run test:rls --workspace=@foumn/db -- --file 999; then
+            echo "::error::the pgTAP harness reported success on a deliberately failing assertion — it cannot detect failures, so no result from the suite can be trusted" >&2
+            exit 1
+          fi
+          echo "Negative control OK: the harness propagated the deliberate failure."
+
+      # EXPECTED RED until the policies/grants wave lands — this is intentional,
+      # not a broken step. The suite now connects as a non-owner role, so
+      # 011 fails with `permission denied for column price_total_halalas`: the
+      # column-level grants are genuinely incomplete. The green this step used
+      # to report was vacuous — it ran as the table OWNER, whom Postgres exempts
+      # from RLS, so every isolation assertion passed without testing anything.
+      # A truthful red is the signal we want; do NOT re-add continue-on-error
+      # and do not disable the gate. It goes green when the grants are fixed.
+      - name: pgTAP RLS suite (as the non-owner role)
+        # Reads DIRECT_URL and FOUMN_APP_PASSWORD from the job env above, then
+        # connects as the non-owner login to run packages/db/tests/pgtap.
+        # No continue-on-error: an RLS regression must break the build. A green
+        # run here that had been made as the owner would be worse than no test
+        # at all, which is why the role separation above is not optional.
+        run: npm run test:rls --workspace=@foumn/db
 
   build:
     name: Build

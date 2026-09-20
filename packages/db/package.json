@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:rls": "node ./scripts/pgtap.mjs",
     "supabase:migrations": "node scripts/supabase-migrations.mjs",
     "provision": "node scripts/provision.mjs",
     "provision:verify": "node scripts/provision.mjs --verify-only"
