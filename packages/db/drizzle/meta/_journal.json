@@ -15,6 +15,13 @@
       "when": 1789878529521,
       "tag": "0001_rich_nemesis",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789881309990,
+      "tag": "0002_massive_mother_askani",
+      "breakpoints": true
     }
   ]
 }

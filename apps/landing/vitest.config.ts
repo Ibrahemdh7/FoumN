@@ -9,6 +9,11 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    // `app/**` as well as `src/**`: the route handlers live under `app/`,
+    // and with `src/**` alone a test file next to a route was collected by
+    // nobody — it passed by never running. ⟨`wl-03`⟩ (the store result →
+    // HTTP status translation) is tested in
+    // `app/api/waitlist/route.test.ts`.
+    include: ["src/**/*.test.ts", "app/**/*.test.ts"],
   },
 });
