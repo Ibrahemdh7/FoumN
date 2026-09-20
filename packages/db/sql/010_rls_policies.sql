@@ -38,30 +38,30 @@
 --   - properties.access_secret_encrypted (never to partner/worker directly)
 --   - turnover_tasks.price_* (never to partner/worker — partner sees only
 --     their own computed payout share)
--- Two views below (`partner_safe_properties`, `partner_visible_tasks`)
--- provide the narrow, column-safe shape those roles' API routes MUST query
--- instead of the base tables. RLS row-filtering is identical either way;
--- the view only limits which columns can come back.
-
--- ── App connection role ─────────────────────────────────────────────────
-do $$
-begin
-  if not exists (select 1 from pg_roles where rolname = 'foumn_app') then
-    create role foumn_app login nosuperuser nocreatedb nocreaterole nobypassrls;
-  end if;
-end
-$$;
-
-comment on role foumn_app is
-  'Least-privileged login used by the Next.js server for every request. Set its password out of band (never in SQL/git) and point DATABASE_URL at it, never at the migration/owner role — see the note at the top of this file.';
-
-grant usage on schema public to foumn_app;
-grant select, insert, update, delete on all tables in schema public to foumn_app;
-grant usage, select on all sequences in schema public to foumn_app;
-alter default privileges in schema public
-  grant select, insert, update, delete on tables to foumn_app;
-alter default privileges in schema public
-  grant usage, select on sequences to foumn_app;
+-- The narrow, column-safe views those roles' API routes MUST query instead
+-- of the base tables (`partner_safe_properties`, `partner_visible_tasks`)
+-- live in sql/011_column_privileges_and_safe_views.sql together with the
+-- column-level GRANTs that make using them mandatory rather than
+-- conventional.
+--
+-- ── Why this file contains no GRANT and no view ⟨rgr-11⟩ ───────────────
+-- It used to create the `foumn_app` role, hand it
+-- `grant select, insert, update, delete on ALL TABLES IN SCHEMA public`
+-- (plus the matching `alter default privileges`, which silently covers
+-- every table added later), and define UNFILTERED copies of the two
+-- partner/worker views. 011 then narrowed all of that.
+--
+-- The consequence: re-applying THIS FILE ALONE against a live database
+-- re-opened everything 011 had closed — blanket table SELECT back
+-- (including the host price columns), and the two views back to their
+-- tenant-unfiltered, creator-privileged shape. A deployment step must
+-- never widen access as a step toward narrowing it; partial or
+-- out-of-order application must only ever be MORE restrictive.
+--
+-- So: this file is policies (and their guard triggers) only. The role, all
+-- privileges, and all views live in 011, which runs immediately after it.
+-- Applying 010 by itself now leaves the app role with no new privilege at
+-- all — the safe direction to fail in.
 
 -- ── organizations ────────────────────────────────────────────────────────
 alter table organizations enable row level security;
@@ -115,10 +115,55 @@ drop policy if exists partners_partner_select on partners;
 create policy partners_partner_select on partners
   for select using (current_app_role() = 'partner_admin' and id = current_app_org());
 
+-- ⟨ptn-07⟩ A partner_admin may edit their own contact/presentation details
+-- (name, phone, districts) — never their own standing. `score` is the
+-- rolling reliability rating dispatch ORDERS OFFERS BY: a partner who can
+-- write it promotes itself to the front of every queue in the network.
+-- `type`, `org_id` and `cr_number` are the tenancy/contract identity of the
+-- company itself (a `network` partner flipping to `private` + some org_id,
+-- or rewriting the CR number on the signed service contract).
+--
+-- The row-identity pin stays in WITH CHECK; the per-column pin CANNOT:
+-- comparing NEW against the stored value needs a subquery on `partners`
+-- from inside a `partners` policy, and Postgres's rewriter rejects that
+-- outright ("infinite recursion detected in policy for relation ..." — the
+-- same trap documented at fn_worker_has_task_on_property below). So the
+-- OLD-vs-NEW comparison lives in a BEFORE UPDATE trigger, exactly as it
+-- already does for turnover_tasks.status/price_* further down this file.
 drop policy if exists partners_partner_update on partners;
 create policy partners_partner_update on partners
   for update using (current_app_role() = 'partner_admin' and id = current_app_org())
   with check (current_app_role() = 'partner_admin' and id = current_app_org());
+
+create or replace function fn_guard_partners_self_managed_columns() returns trigger
+language plpgsql as $$
+begin
+  -- Only self-service edits are constrained. ops keeps its manual override,
+  -- and a transition/scoring function that has set app.fn_write is the
+  -- system computation the spec allows to move these values.
+  if current_app_role() is distinct from 'partner_admin'
+     or coalesce(current_setting('app.fn_write', true), '') = 'on' then
+    return new;
+  end if;
+
+  if new.score is distinct from old.score
+     or new.type is distinct from old.type
+     or new.org_id is distinct from old.org_id
+     or new.cr_number is distinct from old.cr_number
+  then
+    raise exception
+      'partners.score, type, org_id and cr_number are system-assigned: a partner_admin cannot change its own standing, tenancy or CR number (ops action or system computation only)'
+      using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_partners_guard_self_managed on partners;
+create trigger trg_partners_guard_self_managed
+  before update on partners
+  for each row execute function fn_guard_partners_self_managed_columns();
 
 -- Host sees only the partner(s) already assigned to one of their own
 -- properties (primary or backup) — never the full partner directory.
@@ -159,10 +204,50 @@ drop policy if exists workers_worker_select on workers;
 create policy workers_worker_select on workers
   for select using (current_app_role() = 'worker' and id = current_app_org());
 
+-- ⟨wrk-08⟩ The worker's own edit is limited to contact/presentation detail
+-- (display_name, photo_url, lang, phone, consent_at). Pinning only `id`
+-- left `partner_id` writable, and `partner_id` is this row's TENANT: a
+-- worker rewriting it moves themselves into another cleaning company and,
+-- through workers_partner_all / turnover_tasks scoping, into that
+-- company's data. `user_id` is the login binding (re-pointing it hands the
+-- row to another account) and `active` is the partner's deactivation
+-- switch — a deactivated worker must not re-activate themselves.
+--
+-- Same mechanism note as partners above: the OLD-vs-NEW comparison cannot
+-- live in WITH CHECK without a self-referencing subquery, so it is a
+-- BEFORE UPDATE trigger. The trigger deliberately constrains the `worker`
+-- role only — workers_partner_all still lets the employing partner manage
+-- its own roster, including deactivating a worker.
 drop policy if exists workers_worker_update_self on workers;
 create policy workers_worker_update_self on workers
   for update using (current_app_role() = 'worker' and id = current_app_org())
   with check (current_app_role() = 'worker' and id = current_app_org());
+
+create or replace function fn_guard_workers_self_managed_columns() returns trigger
+language plpgsql as $$
+begin
+  if current_app_role() is distinct from 'worker'
+     or coalesce(current_setting('app.fn_write', true), '') = 'on' then
+    return new;
+  end if;
+
+  if new.partner_id is distinct from old.partner_id
+     or new.user_id is distinct from old.user_id
+     or new.active is distinct from old.active
+  then
+    raise exception
+      'workers.partner_id, user_id and active are not self-service fields: a worker cannot move themselves to another partner, re-point their login, or re-activate themselves (partner_admin or ops action only)'
+      using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_workers_guard_self_managed on workers;
+create trigger trg_workers_guard_self_managed
+  before update on workers
+  for each row execute function fn_guard_workers_self_managed_columns();
 
 -- Host is deliberately given NO policy on `workers` (never phones/roster —
 -- see fn_task_worker_card() below for the narrow name/photo/company read).
@@ -259,7 +344,9 @@ create policy properties_partner_select on properties
 create or replace function fn_worker_has_task_on_property(p_property_id uuid, p_worker_id uuid)
 returns boolean
 language sql stable security definer
-set search_path = public
+-- ⟨rev-06⟩ `pg_temp` مذكور صراحةً وفي الآخِر: دالة SECURITY DEFINER بلا ذكره
+-- تبحث المخطط المؤقّت للمستدعي ضمناً، فيستطيع زرع كائن باسم مطابق.
+set search_path = public, pg_temp
 as $$
   select exists (
     select 1 from turnover_tasks tt
@@ -267,7 +354,7 @@ as $$
   );
 $$;
 
-grant execute on function fn_worker_has_task_on_property(uuid, uuid) to foumn_app;
+-- EXECUTE grant: sql/011_column_privileges_and_safe_views.sql ⟨rgr-11⟩.
 
 drop policy if exists properties_worker_select on properties;
 create policy properties_worker_select on properties
@@ -276,22 +363,11 @@ create policy properties_worker_select on properties
     and fn_worker_has_task_on_property(properties.id, current_app_org())
   );
 
--- Partner- and worker-facing API routes MUST select from this view, never
--- from `properties` directly, so access_secret_encrypted never leaves the
--- database outside fn_reveal_access_code(). RLS above still governs which
--- ROWS come back; this view only trims the column list.
-create or replace view partner_safe_properties as
-  select
-    id, org_id, label, district, unit_type, checkout_time, checkin_time,
-    access_mode, linen_mode, linen_sets_on_site, default_kit_id,
-    primary_partner_id, backup_partner_id, checklist_overrides,
-    created_at, updated_at
-  from properties;
-
-comment on view partner_safe_properties is
-  'Property columns safe for partner_admin/worker API responses — omits access_secret_encrypted. See fn_reveal_access_code() in sql/021_function_reveal_access_code.sql for the sanctioned, gated read path.';
-
-grant select on partner_safe_properties to foumn_app;
+-- Partner- and worker-facing API routes MUST select from
+-- `partner_safe_properties` (defined in 011), never from `properties`
+-- directly, so access_secret_encrypted never leaves the database outside
+-- fn_reveal_access_code(). RLS above governs which ROWS come back; the
+-- view and the column-level GRANTs in 011 govern which COLUMNS can. ⟨rgr-11⟩
 
 drop policy if exists channel_connections_ops_all on channel_connections;
 create policy channel_connections_ops_all on channel_connections
@@ -371,23 +447,12 @@ create policy turnover_tasks_worker_select on turnover_tasks
           and (now() at time zone 'Asia/Riyadh')::date + 1
   );
 
--- Partner/worker-facing routes MUST select from this view: it replaces the
--- host's price_* columns with the partner's own computed payout share, and
--- is otherwise identical. Never expose price_base/kit/urgent_fee/total
--- halalas to partner_admin or worker sessions.
-create or replace view partner_visible_tasks as
-  select
-    id, booking_id, property_id, kind, parent_task_id, window_start, window_end,
-    slack_minutes, status, partner_id, assigned_worker_id, kit_id, linen_sets_used,
-    partner_share_pct,
-    (price_total_halalas * partner_share_pct / 100) as partner_share_halalas,
-    pending_upload, created_at, updated_at
-  from turnover_tasks;
-
-comment on view partner_visible_tasks is
-  'turnover_tasks shape safe for partner_admin/worker: replaces price_* with the computed partner_share_halalas. Host/ops keep using the base table.';
-
-grant select on partner_visible_tasks to foumn_app;
+-- Partner/worker-facing routes MUST select from `partner_visible_tasks`
+-- (defined in 011): it replaces the host's price_* columns with the
+-- partner's own computed payout share. Never expose
+-- price_base/kit/urgent_fee/total halalas — nor partner_share_pct, from
+-- which the host total is trivially derivable — to partner_admin or worker
+-- sessions. ⟨rgr-11⟩ ⟨vw-10⟩
 
 -- Deny direct UPDATE of status/price_* columns for everyone except ops or
 -- a transition function acting on its own behalf (see the app.fn_write
@@ -455,11 +520,59 @@ create policy task_events_worker_select on task_events
 
 -- Inserts happen from the transition functions (owner-bypass) or directly
 -- from a role recording its own event (e.g. worker geolocation ping).
+--
+-- ⟨evt-05⟩ This policy used to check ONLY "is this my task?", so the
+-- assigned worker could insert an event of ANY type at ANY timestamp. That
+-- is not a logging bug, it is a key: fn_reveal_access_code() (see
+-- sql/021_function_reveal_access_code.sql) unlocks the unit's door code on
+-- the strength of an `arrived` event — so a worker could author the exact
+-- condition that unlocks it, backdated into a window that has since
+-- closed, for a task they never travelled to. It also let a worker forge
+-- `verified`, `completed`, `billed` and every other state word the SLA
+-- board and the notification jobs key off.
+--
+-- Three things are pinned now:
+--   1. TYPE  — only the handful of observations a worker's device produces
+--      on its own. Every event that REPRESENTS A TRANSITION (offered,
+--      accepted, worker_assigned, en_route, arrived, started, completed,
+--      verified, disputed, escalated, cancelled, billed, access_code_read…)
+--      is emitted exclusively by the SECURITY DEFINER functions in
+--      sql/020_functions_task_transitions.sql, which run as the table owner
+--      and are therefore unaffected by this policy. A worker wanting an
+--      `arrived` event must call fn_mark_arrived() and satisfy its state
+--      machine — which is the entire point.
+--   2. TIME  — `at` must be the server's own transaction clock. `now()` is
+--      also the column DEFAULT, so an insert that simply omits `at` passes;
+--      any client-supplied timestamp, backdated or future, does not.
+--   3. ACTOR — the event is attributed to the caller's own identity, not to
+--      whoever the client names.
+-- Plus the task must actually be live: a worker has nothing to observe on a
+-- task that is still `offered` or already `completed` (except the offline
+-- photo-upload drain, which mirrors task_photos_worker_insert above).
 drop policy if exists task_events_self_insert on task_events;
 create policy task_events_self_insert on task_events
   for insert with check (
     current_app_role() = 'worker'
-    and exists (select 1 from turnover_tasks tt where tt.id = task_events.task_id and tt.assigned_worker_id = current_app_org())
+    and task_events.at = now()
+    and task_events.actor_id is not distinct from current_app_user()
+    and exists (
+      select 1 from turnover_tasks tt
+      where tt.id = task_events.task_id
+        and tt.assigned_worker_id = current_app_org()
+        and (
+          (
+            task_events.type in ('location_ping', 'issue_reported', 'checklist_item_done')
+            and tt.status in ('accepted', 'en_route', 'in_progress')
+          )
+          or (
+            task_events.type = 'photo_uploaded'
+            and (
+              tt.status in ('en_route', 'in_progress')
+              or (tt.status = 'completed' and tt.pending_upload)
+            )
+          )
+        )
+    )
   );
 
 -- Truly append-only: nobody, including ops, may UPDATE or DELETE a
@@ -580,15 +693,86 @@ create policy task_photos_partner_select on task_photos
     and exists (select 1 from turnover_tasks tt where tt.id = task_photos.task_id and tt.partner_id = current_app_org())
   );
 
+-- ⟨pht-06⟩ This used to be a single FOR ALL policy with no state condition:
+-- the assigned worker could UPDATE or DELETE their own before/after photos
+-- at any point — after `completed`, after `verified`, and (worst) while the
+-- task was `disputed`. Those photos ARE the evidence every dispute,
+-- re-clean decision and invoice line rests on. Deleting them is deleting
+-- the claim against the worker.
+--
+-- So the policy is split, and photos are treated like task_events: they
+-- accumulate, they do not get rewritten.
+--   SELECT — the assigned worker always sees their own task's photos,
+--            whatever the state (they must be able to review what they
+--            submitted).
+--   INSERT — only while the task is actually being executed, plus the one
+--            documented late path: a `completed` task still flagged
+--            `pending_upload`, i.e. the offline upload queue draining
+--            after the worker pressed "إنهاء" (see fn_complete_task and
+--            fn_verify_task, which refuses to verify while that flag is
+--            set — so the window closes by itself).
+--   UPDATE/DELETE — only while the task is `en_route`/`in_progress`
+--            (retaking a blurred shot mid-job). Never at or after
+--            `completed`, and never during `disputed`.
+-- ops keeps its FOR ALL override above, audited via audit_log.
 drop policy if exists task_photos_worker_all on task_photos;
-create policy task_photos_worker_all on task_photos
-  for all using (
+
+drop policy if exists task_photos_worker_select on task_photos;
+create policy task_photos_worker_select on task_photos
+  for select using (
     current_app_role() = 'worker'
-    and exists (select 1 from turnover_tasks tt where tt.id = task_photos.task_id and tt.assigned_worker_id = current_app_org())
+    and exists (
+      select 1 from turnover_tasks tt
+      where tt.id = task_photos.task_id and tt.assigned_worker_id = current_app_org()
+    )
+  );
+
+drop policy if exists task_photos_worker_insert on task_photos;
+create policy task_photos_worker_insert on task_photos
+  for insert with check (
+    current_app_role() = 'worker'
+    and exists (
+      select 1 from turnover_tasks tt
+      where tt.id = task_photos.task_id
+        and tt.assigned_worker_id = current_app_org()
+        and (
+          tt.status in ('en_route', 'in_progress')
+          or (tt.status = 'completed' and tt.pending_upload)
+        )
+    )
+  );
+
+drop policy if exists task_photos_worker_update on task_photos;
+create policy task_photos_worker_update on task_photos
+  for update using (
+    current_app_role() = 'worker'
+    and exists (
+      select 1 from turnover_tasks tt
+      where tt.id = task_photos.task_id
+        and tt.assigned_worker_id = current_app_org()
+        and tt.status in ('en_route', 'in_progress')
+    )
   )
   with check (
     current_app_role() = 'worker'
-    and exists (select 1 from turnover_tasks tt where tt.id = task_photos.task_id and tt.assigned_worker_id = current_app_org())
+    and exists (
+      select 1 from turnover_tasks tt
+      where tt.id = task_photos.task_id
+        and tt.assigned_worker_id = current_app_org()
+        and tt.status in ('en_route', 'in_progress')
+    )
+  );
+
+drop policy if exists task_photos_worker_delete on task_photos;
+create policy task_photos_worker_delete on task_photos
+  for delete using (
+    current_app_role() = 'worker'
+    and exists (
+      select 1 from turnover_tasks tt
+      where tt.id = task_photos.task_id
+        and tt.assigned_worker_id = current_app_org()
+        and tt.status in ('en_route', 'in_progress')
+    )
   );
 
 -- ── plans / subscriptions / price_book ──────────────────────────────────
@@ -694,20 +878,34 @@ drop policy if exists ratings_ops_all on ratings;
 create policy ratings_ops_all on ratings
   for all using (current_app_role() = 'ops') with check (current_app_role() = 'ops');
 
+-- ⟨rat-09⟩ The ownership check alone (does this task belong to my org?)
+-- left `partner_id` free: a host could file a 1-star rating against ANY
+-- partner in the network by naming their own task and someone else's
+-- partner id. Ratings feed partners.score, which orders dispatch offers —
+-- so that is a write into a competitor's standing.
+--
+-- The rating is therefore pinned to the partner that actually performed
+-- the task. `tt.partner_id` is NULL for a task nobody accepted yet, and
+-- `NULL = ratings.partner_id` is NULL, not true — an unassigned task
+-- cannot be rated at all, which is the correct failure direction.
 drop policy if exists ratings_host_all on ratings;
 create policy ratings_host_all on ratings
   for all using (
     current_app_role() = 'host_owner'
     and exists (
       select 1 from turnover_tasks tt join properties p on p.id = tt.property_id
-      where tt.id = ratings.task_id and p.org_id = current_app_org()
+      where tt.id = ratings.task_id
+        and p.org_id = current_app_org()
+        and tt.partner_id = ratings.partner_id
     )
   )
   with check (
     current_app_role() = 'host_owner'
     and exists (
       select 1 from turnover_tasks tt join properties p on p.id = tt.property_id
-      where tt.id = ratings.task_id and p.org_id = current_app_org()
+      where tt.id = ratings.task_id
+        and p.org_id = current_app_org()
+        and tt.partner_id = ratings.partner_id
     )
   );
 
@@ -724,7 +922,8 @@ create or replace function fn_task_worker_card(p_task_id uuid)
 returns table (worker_display_name text, worker_photo_url text, partner_name text)
 language plpgsql
 security definer
-set search_path = public
+-- ⟨rev-06⟩ انظر الملاحظة عند fn_worker_has_task_on_property أعلاه.
+set search_path = public, pg_temp
 as $$
 begin
   if current_app_role() <> 'host_owner' then
@@ -747,4 +946,4 @@ begin
 end;
 $$;
 
-grant execute on function fn_task_worker_card(uuid) to foumn_app;
+-- EXECUTE grant: sql/011_column_privileges_and_safe_views.sql ⟨rgr-11⟩.

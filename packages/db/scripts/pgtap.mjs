@@ -32,9 +32,25 @@
  * التحقّق من المرفاع نفسه (يجب أن **يفشل**):
  *   $env:FOUMN_PGTAP_SELFCHECK = "1"; npm run test:rls --workspace=@foumn/db
  *
- * المتطلّب السابق على النسخة: `create extension if not exists pgtap;` ثم تحميل
- * `tests/pgtap/000_helpers.sql` **بدور المالك** (دور التطبيق لا يملك CREATE على
- * مخطط public). المرفاع يتحقّق من الأول ويوقف التشغيل برسالة واضحة إن غاب.
+ * ⚠️ استثناء واحد مقصود — اتصال المالك **لتحميل المساعدات فقط**:
+ *   `tests/pgtap/000_helpers.sql` يُعرّف `test_as_ops()`/`test_as()` بـ
+ *   `create or replace function` على مخطط `public`، ودور التطبيق **ممنوع من
+ *   CREATE هناك** (مُقاس على النسخة: `permission denied for schema public`).
+ *   وكان المرفاع يشغّل كل شيء بدور التطبيق، فالمساعدات لا تُحمَّل أبداً وتفشل
+ *   خمسة ملفات من ستة بـ`function test_as_ops() does not exist`: خمسة أعراض
+ *   لسبب واحد لا يظهر في أيٍّ منها.
+ *
+ *   فالمرفاع يفتح اتصالاً بـ`DIRECT_URL` **كما هو** (بلا تبديل الدور)، يحمّل
+ *   به المساعدات وحدها، ثم **يغلقه قبل** فتح اتصال الحزمة. لا ملف اختبار واحد
+ *   يمرّ من هذا الاتصال — ولو مرّ لمرّ فراغياً، فالمالك معفى من RLS. والحارسان
+ *   القاتلان يبقيان على حالهما: اتصال الحزمة وحده هو ما يُفحَص دوره، وهو وحده
+ *   ما تُشغَّل عليه الملفات.
+ *
+ *   وإن تعذّر فتح اتصال المالك أو فشل التحميل، **توقّف** المرفاع برسالة تسمّي
+ *   السبب — لا يُكمل بلا مساعدات فيُنتج الأعراض الخمسة المُضلِّلة من جديد.
+ *
+ * المتطلّب السابق الوحيد على النسخة: `create extension if not exists pgtap;`
+ * بدور المالك. المرفاع يتحقّق منه ويوقف التشغيل برسالة واضحة إن غاب.
  *
  * ⚠️ لا يطبع أي سرّ: كل رسالة تمرّ عبر redact() قبل الطباعة.
  */
@@ -49,11 +65,14 @@ const testsDir = resolve(here, "..", "tests", "pgtap");
 const APP_ROLE = "foumn_app";
 
 /**
- * ملفات `000_*` ليست اختبارات: لا `plan()` فيها، وهي تُعرّف دوالّ مساعدة يحمّلها
- * المالك مرة واحدة (دور التطبيق لا يستطيع `create function` على public). لو
- * شغّلناها ضمن الحزمة لفشلت بخطأ صلاحيات لا علاقة له بأي سياسة.
+ * ملفات `000_*` ليست اختبارات: لا `plan()` ولا `finish()` فيها، وهي تُعرّف دوالّ
+ * مساعدة تنادِيها كل ملفات الحزمة. لو شُغِّلت ضمن الحزمة بدور التطبيق لفشلت
+ * بخطأ صلاحيات لا علاقة له بأي سياسة — فهي تُحمَّل باتصال المالك قبلها.
  */
 const HELPER_PREFIX = "000_";
+
+/** للرسائل: الملف الذي يعرفه القارئ بالاسم، لا بالبادئة. */
+const HELPER_FILE = "000_helpers.sql";
 
 /**
  * يبني رابط اتصال بدور التطبيق من رابط المالك: يستبدل اسم الدور **مع الحفاظ
@@ -126,6 +145,19 @@ export function selectTestFiles(names, only) {
     picked.push(SELFCHECK_FILE);
   }
   return picked;
+}
+
+/**
+ * القائمة المقابلة لـ`selectTestFiles`: ما يُحمَّل **بدور المالك** قبل الحزمة.
+ *
+ * القائمتان متتامّتان لا متداخلتان، وهذا هو المقصود: كلٌّ تُنفَّذ باتصال مختلف
+ * وصلاحية مختلفة. تسرّب ملف من هنا إلى هناك يعني ملف مساعدات يفشل بـ
+ * `permission denied`؛ والعكس يعني ملف اختبار يمرّ **فراغياً** بدور المالك.
+ *
+ * `--file` لا يمسّ هذه القائمة: المساعدات شرط لتشغيل أي ملف مهما كان الاختيار.
+ */
+export function selectHelperFiles(names) {
+  return [...names].filter((n) => n.endsWith(".sql") && n.startsWith(HELPER_PREFIX)).sort();
 }
 
 /**
@@ -286,6 +318,31 @@ export async function runSuite({
   return { failedFiles };
 }
 
+/**
+ * يحمّل ملفات المساعدات باتصال المالك. نقيض `runSuite` في ثلاثة أشياء:
+ *
+ *   1. **لا يُفسَّر كـTAP**: لا `plan()` في هذه الملفات ولا نتائج لتُعدّ.
+ *   2. **لا يواصل بعد فشل**: المساعدات شرط لكل ما بعدها، ومواصلة الحزمة بدونها
+ *      تُنتج خمسة أخطاء `does not exist` — أعراضاً تُخفي سببها.
+ *   3. **يُلحق اسم الملف بالخطأ**: رسالة Postgres الخام
+ *      (`permission denied for schema public`) لا تقول أي ملف سبّبها، وهذا
+ *      الفرق بين تقرير يُصلَح وتقرير يُخمَّن.
+ *
+ * `runSql` محقون كما في `runSuite` — للسبب نفسه: يجعل السلوك قابلاً للإثبات
+ * باختبار وحدة بلا قاعدة حيّة.
+ */
+export async function loadHelpers({ files, readFile, runSql, log = () => {} }) {
+  for (const file of files) {
+    try {
+      // القراءة داخل الـtry: خطأ قراءة هنا لا يقلّ إرباكاً عن خطأ تنفيذ.
+      await runSql(readFile(file), file);
+    } catch (e) {
+      throw new Error(`${file}: ${e.message}`);
+    }
+    log(file);
+  }
+}
+
 /* ────────────────────────── ما دون هذا السطر: التشغيل ────────────────────────── */
 
 /** يمحو كلمتَي مرور المالك ودور التطبيق من أي نصّ قبل طباعته. */
@@ -370,7 +427,11 @@ export async function run({
   const appUrl = buildAppUrl(ownerUrl, appPassword);
   assertNotTransactionPooler(ownerUrl);
 
-  const files = selectTestFiles(listFiles(), only);
+  // نداء واحد لـ`listFiles`: القائمتان (اختبارات/مساعدات) وجهان لمجلد واحد،
+  // وقراءته مرتين تفتح باب تباين بينهما لا مبرّر له.
+  const names = listFiles();
+  const files = selectTestFiles(names, only);
+  const helperFiles = selectHelperFiles(names);
   if (files.length === 0) {
     error(
       only
@@ -392,6 +453,74 @@ export async function run({
     return 1;
   }
 
+  // ⚠️ غياب المساعدات حالة فشل **قبل** أي اتصال: بدونها تفشل كل ملفات الحزمة
+  // بـ`function test_as_ops() does not exist` — خمسة أعراض لسبب واحد لا يظهر
+  // في أيٍّ منها. التوقّف هنا يسمّي السبب مرة واحدة بدل أن يُخفيه خمس مرات.
+  if (helperFiles.length === 0) {
+    error(
+      `✖ ${HELPER_FILE} غير موجود في ${testsDir}.\n` +
+        `     هو من يُعرّف test_as_ops()/test_as() اللتين تنادِيهما كل ملفات الحزمة،\n` +
+        `     فبدونه تفشل جميعها بـ«function test_as_ops() does not exist». أعده\n` +
+        `     قبل التشغيل.`,
+    );
+    return 1;
+  }
+
+  // ───── اتصال المالك: لتحميل المساعدات وحدها، ثم يُغلق فوراً (راجع الرأس) ─────
+  //
+  // بـ`ownerUrl` كما جاء من البيئة، بلا `buildAppUrl`: تبديل الدور هنا يعيدنا
+  // إلى `permission denied for schema public` بعينه.
+  let ownerSql;
+  try {
+    ownerSql = await connect(ownerUrl);
+  } catch (e) {
+    error(
+      `✖ تعذّر فتح اتصال المالك لتحميل ${HELPER_FILE}: ${redact(e.message)}\n` +
+        `     المساعدات تُعرَّف بـcreate function على مخطط public، و«${APP_ROLE}» ممنوع\n` +
+        `     من CREATE هناك — فلا سبيل لتحميلها إلا باتصال المالك (DIRECT_URL).\n` +
+        `     المرفاع يتوقّف هنا: المواصلة بلا مساعدات تُنتج خطأ «does not exist»\n` +
+        `     في كل ملف، وهو عَرَض يُخفي سببه.`,
+    );
+    return 1;
+  }
+
+  try {
+    const [whoOwner] = await ownerSql`select current_user as role`;
+    // ⚠️ تثبيت المخطط لا تجميل: `search_path` الافتراضي يبدأ بـ`"$user"`، فلو
+    // وُجد مخطط باسم مستخدم المالك لهبطت الدوال فيه — ودور التطبيق لا يبحث
+    // هناك، فتعود «does not exist» بعينها رغم نجاح التحميل ظاهرياً.
+    await ownerSql`select set_config('search_path', 'public', false)`;
+    // DIRECT_URL يشير إلى دور التطبيق = لا CREATE على public = الفشل نفسه من
+    // باب آخر. تسمية المتغيّر والدور أنفع من `permission denied` خام.
+    if (whoOwner.role === APP_ROLE) {
+      error(
+        `✖ DIRECT_URL يتصل بدور «${whoOwner.role}» — وهو دور التطبيق نفسه، ولا يملك\n` +
+          `     CREATE على مخطط public فلا يستطيع تحميل ${HELPER_FILE}. اضبط DIRECT_URL\n` +
+          `     على مستخدم المالك/الإدارة، وكلمة مرور دور التطبيق في FOUMN_APP_PASSWORD.`,
+      );
+      return 1;
+    }
+
+    await loadHelpers({
+      files: helperFiles,
+      readFile,
+      // `.simple()` إلزامي: ملف المساعدات عدّة عبارات في نصّ واحد.
+      runSql: (text) => ownerSql.unsafe(text).simple(),
+    });
+    info(`المساعدات محمَّلة بدور «${whoOwner.role}»: ${helperFiles.join("، ")}`);
+  } catch (e) {
+    error(
+      `✖ فشل تحميل مساعدات الاختبار بدور المالك — ${redact(e.message)}\n` +
+        `     الحزمة كلها تنادي test_as_ops()/test_as()، فلا معنى لتشغيلها بدونها.\n` +
+        `     المرفاع يتوقّف بدل أن يُخرج خطأ «does not exist» في كل ملف.`,
+    );
+    return 1;
+  } finally {
+    // ⚠️ يُغلق **قبل** فتح اتصال الحزمة: لا شيء بعد هذه النقطة يمسّ قاعدة
+    // البيانات بامتيازات المالك.
+    await ownerSql.end({ timeout: 5 });
+  }
+
   const sql = await connect(appUrl);
 
   let failedFiles = 0;
@@ -411,12 +540,39 @@ export async function run({
       return 1;
     }
 
+    // ⚠️ الحلقة الأخيرة في السلسلة: المساعدات حُمِّلت بالمالك — لكن هل يراها
+    // **دور التطبيق**؟ السؤال بلا تأهيل مخطط عن قصد: ملفات الحزمة تنادِيها
+    // هكذا تماماً، فهذا الفحص يسأل بالضبط ما ستسأله هي. وبدونه يعود العَرَض
+    // القديم — خمسة أخطاء «does not exist» — ليُخفي سبباً في المخطط أو المنح.
+    //
+    // `to_regprocedure` لا `::regprocedure`: الأولى تعيد NULL عند الغياب،
+    // والثانية **ترمي** خطأً فتختلط «الدالة غائبة» بـ«الاستعلام مكسور».
+    // و`case` لا `coalesce`: مع الغياب يجب ألّا تُستدعى has_function_privilege
+    // أصلاً — استدعاؤها بـoid لا وجود له خطأ لا قيمة فارغة. و`::oid` صريح
+    // يقطع أي التباس بين أحمال has_function_privilege الزائدة.
+    const [helpers] = await sql`
+      select f.oid is not null as present,
+             case when f.oid is null then false
+                  else has_function_privilege(current_user, f.oid::oid, 'execute')
+             end as executable
+        from (select to_regprocedure('test_as_ops()') as oid) f`;
+    if (!helpers?.present || !helpers?.executable) {
+      error(
+        `✖ ${HELPER_FILE} حُمِّل بدور المالك، لكن دور «${APP_ROLE}» ` +
+          `${helpers?.present ? "لا يملك حق تنفيذ test_as_ops()" : "لا يرى test_as_ops()"}.\n` +
+          `     الحزمة تنادي هذه الدالة بلا تأهيل مخطط، فلا بدّ أن تكون على\n` +
+          `     search_path دور التطبيق وممنوحة له. راجع ${HELPER_FILE}: موضع\n` +
+          `     التعريف وسطر grant execute.`,
+      );
+      return 1;
+    }
+
     const [ext] = await sql`select 1 as present from pg_extension where extname = 'pgtap'`;
     if (!ext) {
       error(
         "✖ امتداد pgtap غير مثبّت على هذه القاعدة.\n" +
           "     شغّل بدور المالك: create extension if not exists pgtap;\n" +
-          "     ثم حمّل tests/pgtap/000_helpers.sql بدور المالك أيضاً.",
+          `     (المساعدات في ${HELPER_FILE} يحمّلها المرفاع نفسه باتصال المالك.)`,
       );
       return 1;
     }

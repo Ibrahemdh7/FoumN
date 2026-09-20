@@ -21,6 +21,19 @@
 -- All are `security definer` and owned by the migration role, so — per the
 -- note atop sql/010_rls_policies.sql — they bypass RLS for their own
 -- internal writes regardless of which app role is calling them.
+--
+-- ⟨rev-06⟩ ولهذا السبب بالذات `search_path` على كلٍّ منها هو
+-- `public, pg_temp` — لا `public` وحده. حين لا يُذكر `pg_temp` في المسار
+-- صراحةً، يبحثه Postgres **أوّلاً** (قبل pg_catalog) عند حلّ أسماء الجداول
+-- والعروض والأنواع. ودور التطبيق `foumn_app` يملك إنشاء جداول مؤقّتة (مُقاس
+-- حيّاً على النسخة)، فمن يُنفّذ SQL حرّاً يزرع `pg_temp.turnover_tasks`
+-- فتلتقطه دالة تعمل بصلاحيات المالك — تصعيد صلاحيات كلاسيكي. ذكره **آخراً**
+-- ينقله إلى آخر المسار بدل أوّله. يُفحص آلياً في
+-- tests/pgtap/031_function_hardening.sql (14 دالة، لا مراجعة يدوية).
+--
+-- الدوال الثلاث المساعدة أدناه (fn_lock_task, fn_require_role,
+-- fn_append_task_event) ليست SECURITY DEFINER عن قصد: تعمل بصلاحيات
+-- المُستدعي، وترث `search_path` المُحصَّن من الدالة التي تناديها.
 
 create or replace function fn_lock_task(p_task_id uuid)
 returns turnover_tasks
@@ -77,7 +90,7 @@ create or replace function fn_offer_task(
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -108,7 +121,7 @@ create or replace function fn_accept_offer(p_offer_id uuid)
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_offer task_offers;
@@ -157,7 +170,7 @@ create or replace function fn_assign_worker(p_task_id uuid, p_worker_id uuid)
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -194,7 +207,7 @@ create or replace function fn_mark_en_route(p_task_id uuid, p_meta jsonb default
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -229,7 +242,7 @@ create or replace function fn_mark_arrived(p_task_id uuid, p_meta jsonb default 
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -258,7 +271,7 @@ create or replace function fn_start_task(p_task_id uuid)
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -290,7 +303,7 @@ create or replace function fn_complete_task(p_task_id uuid, p_pending_upload boo
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -323,7 +336,7 @@ create or replace function fn_verify_task(p_task_id uuid)
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -358,7 +371,7 @@ create or replace function fn_dispute_task(p_task_id uuid, p_reason text)
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -391,9 +404,18 @@ $$;
 
 -- ── fn_resolve_dispute: disputed -> verified | billed | (+ optional reclean) ──
 -- p_decision: 'approve' (verify as-is), 'partial_credit' (verify + credit
--- note via price_adjustments, applied by the billing layer against
--- p_task_id's invoice line once one exists), 'reclean' (verify original at
--- zero fault to host, spawn a child `reclean` task on the partner's tab).
+-- note in price_adjustments against p_task_id's invoice line), 'reclean'
+-- (verify original at zero fault to host, spawn a child `reclean` task on
+-- the partner's tab).
+--
+-- ⟨rev-07⟩ كانت تقبل `p_credit_halalas` وتبتلعه: لا صفّ في
+-- `price_adjustments`، ولا أثر على الفاتورة، ولا قارئ لاحق. فالقرار يعود
+-- «ناجحاً» بينما يُفوتَر المضيف بالمبلغ كاملاً — نجاح صامت، وهو أسوأ من
+-- خطأ صريح. صارت الآن:
+--   1. ترفض مبلغاً غير موجب مع `partial_credit`، وأي مبلغ مع قرار آخر،
+--   2. تُنشئ إشعاراً دائناً حقيقياً (مبلغ سالب، وتسلسله من `credit_note_seq`),
+--   3. تُعيد **اشتقاق** مجاميع الفاتورة من مجموع أسطرها وتسوياتها — لا
+--      زيادة/نقصاً تراكمياً، فالاشتقاق لا ينحرف عند إعادة التطبيق.
 create or replace function fn_resolve_dispute(
   p_task_id uuid,
   p_decision text,
@@ -403,11 +425,18 @@ create or replace function fn_resolve_dispute(
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
   v_child_id uuid;
+  v_credit integer := coalesce(p_credit_halalas, 0);
+  v_invoice_id uuid;
+  v_invoice_status invoice_status;
+  v_billed_halalas integer;
+  v_derived_total integer;
+  v_derived_vat integer;
+  v_restated boolean := false;
 begin
   perform fn_require_role(array['ops']);
   if p_decision not in ('approve', 'partial_credit', 'reclean') then
@@ -418,6 +447,21 @@ begin
     raise exception 'a reason is required to resolve a dispute' using errcode = '22023';
   end if;
 
+  -- المبلغ له معنى واحد فقط. صفر مع partial_credit = قرار خصم بلا خصم،
+  -- ومبلغ مع approve/reclean = نيّة ضائعة. كلاهما رُفض صراحةً بدل تجاهله.
+  if p_decision = 'partial_credit' then
+    if v_credit <= 0 then
+      raise exception
+        'decision partial_credit requires a positive p_credit_halalas (halalas), got %', v_credit
+        using errcode = '22023';
+    end if;
+  elsif v_credit <> 0 then
+    raise exception
+      'p_credit_halalas is only meaningful for decision partial_credit, got % with decision %',
+      v_credit, p_decision
+      using errcode = '22023';
+  end if;
+
   v_task := fn_lock_task(p_task_id);
   if v_task.status <> 'disputed' then
     raise exception 'cannot resolve dispute for task %: status is %, expected disputed', p_task_id, v_task.status
@@ -426,6 +470,69 @@ begin
 
   perform set_config('app.fn_write', 'on', true);
   update turnover_tasks set status = 'verified', updated_at = now() where id = p_task_id returning * into v_task;
+  -- ⚠️ ترتيب مقصود: هذا التحديث يُطلق trg_turnover_tasks_verified_invoice
+  -- (sql/040) الذي ينشئ سطر الفاتورة. ومشغّلات AFTER ROW تكتمل قبل نهاية
+  -- الجملة، فالسطر موجود ومقروء في الجملة التالية — لا قبلها.
+
+  if p_decision = 'partial_credit' then
+    select il.invoice_id, sum(il.amount_halalas)::integer
+      into v_invoice_id, v_billed_halalas
+    from invoice_lines il
+    where il.task_id = p_task_id
+    group by il.invoice_id
+    order by max(il.created_at) desc
+    limit 1;
+
+    if v_invoice_id is null then
+      raise exception
+        'cannot apply a partial credit to task %: it has no invoice line, so there is nothing to credit',
+        p_task_id
+        using errcode = '22023';
+    end if;
+    if v_credit > v_billed_halalas then
+      raise exception
+        'partial credit % exceeds the amount billed (%) for task %',
+        v_credit, v_billed_halalas, p_task_id
+        using errcode = '22023';
+    end if;
+
+    -- الإشعار الدائن: مبلغ **سالب** (الاتجاه نحو المضيف)، وتسلسله الخاص
+    -- من credit_note_seq — لا يُحذف ولا يُعدَّل، كما تقتضي الفوترة الضريبية.
+    insert into price_adjustments (invoice_id, reason, amount_halalas, actor_id)
+    values (v_invoice_id, p_reason, -v_credit, current_app_user());
+
+    select status into v_invoice_status from invoices where id = v_invoice_id for update;
+
+    -- فاتورة مُصدَرة لا تُعاد كتابة مجاميعها بأثر رجعي (ZATCA: التصحيح
+    -- بإشعار دائن مستقل، لا بتعديل المستند الصادر). أما المسوّدة فتُعاد
+    -- مجاميعها بالاشتقاق من مجموع الأسطر + التسويات.
+    if v_invoice_status = 'draft' then
+      select coalesce(sum(amount_halalas), 0)::integer into v_derived_total
+      from (
+        select amount_halalas from invoice_lines where invoice_id = v_invoice_id
+        union all
+        select amount_halalas from price_adjustments where invoice_id = v_invoice_id
+      ) s;
+
+      if v_derived_total < 0 then
+        raise exception
+          'credits on invoice % would drive its total negative (%)', v_invoice_id, v_derived_total
+          using errcode = '22023';
+      end if;
+
+      -- الأسعار شاملة الضريبة: الضريبة تُستخرَج من الداخل (× 15 ÷ 115)،
+      -- لا تُضاف فوق المبلغ. نفس صيغة sql/040.
+      v_derived_vat := round(v_derived_total * 15.0 / 115.0);
+
+      update invoices
+      set total_halalas = v_derived_total,
+          vat_amount_halalas = v_derived_vat,
+          subtotal_halalas = v_derived_total - v_derived_vat
+      where id = v_invoice_id;
+
+      v_restated := true;
+    end if;
+  end if;
 
   if p_decision = 'reclean' then
     insert into turnover_tasks (
@@ -443,7 +550,13 @@ begin
 
   perform fn_append_task_event(
     p_task_id, 'dispute_resolved', current_app_user(),
-    jsonb_build_object('decision', p_decision, 'reason', p_reason, 'credit_halalas', p_credit_halalas, 'child_task_id', v_child_id)
+    jsonb_build_object(
+      'decision', p_decision, 'reason', p_reason, 'credit_halalas', v_credit,
+      'child_task_id', v_child_id, 'invoice_id', v_invoice_id,
+      -- false مع خصم فعلي = الفاتورة كانت مُصدَرة، فالمستحق = مجموعها +
+      -- التسويات. على طبقة التحصيل قراءة price_adjustments لا invoices وحدها.
+      'invoice_restated', v_restated
+    )
   );
   return v_task;
 end;
@@ -454,7 +567,7 @@ create or replace function fn_cancel_task(p_task_id uuid, p_reason text)
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -497,7 +610,7 @@ create or replace function fn_escalate_task(p_task_id uuid, p_reason text)
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_task turnover_tasks;
@@ -518,10 +631,105 @@ begin
 end;
 $$;
 
+-- ── سعر الأساس في price_book: كشف العمود ثم قراءة الصفّ ────────────────
+-- ⟨rev-08b⟩ الحارس السابق كان يفحص **وجود صفّ** في `price_book`، وهذا لا
+-- يثبت شيئاً: الصفّ العام (`unit_type is null`) موجود على النسخة الحيّة وفي
+-- البذر (`src/seed.ts`)، ويحمل `kit_price_halalas` و`urgent_fee_halalas`
+-- **فقط** — بلا أيّ سعر أساس. فكان الحارس يمرّ والدالة تسقط إلى رسوم
+-- الاستعجال كما كانت. مُقاس على النسخة: المهام الإحدى عشرة كلّها سعر أساسها
+-- 30.00 ر.س مهما كان نوع الوحدة (studio · 1br · 2br · 3br) — أي رسوم
+-- الاستعجال بالضبط.
+--
+-- عمود سعر الأساس لكل نوع وحدة **لم يُضف بعد** إلى `price_book`؛ يضيفه وكيل
+-- موجة الفوترة في `sql/030` وفي `src/schema/billing.ts` (الاسم المرجّح
+-- `payg_price_halalas` — مطابقةً لـ`plans` ولـTODO(M2) داخل
+-- `fn_price_turnover_task`). فالكشف هنا **ديناميكي عن قصد**: يقرأ كتالوج
+-- Postgres بدل أن يذكر العمود نصاً، لأن ذكره نصاً اليوم يجعل الدالة تفشل
+-- بخطأ «عمود غير موجود» غامض عند أوّل نداء بدل رسالة تشرح السبب. فالنتيجة:
+--   • العمود غير موجود ⇒ null ⇒ الحارس يرفض برسالة تسمّي نوع الوحدة والسبب،
+--   • العمود موجود ⇒ يعمل فوراً بلا أيّ تعديل هنا.
+-- الأسماء المقبولة مرتّبة بالأولوية، فأيّاً اختار وكيل الفوترة عمل الحارس.
+create or replace function fn_price_book_base_column()
+returns text
+language sql
+stable
+as $$
+  select a.attname::text
+  from pg_attribute a
+  join pg_class c on c.oid = a.attrelid
+  join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public'
+    and c.relname = 'price_book'
+    and c.relkind in ('r', 'p')
+    and a.attnum > 0
+    and not a.attisdropped
+    and a.attname = any (array['payg_price_halalas', 'base_price_halalas', 'base_halalas'])
+    -- أعداد صحيحة فقط: المبالغ كلّها integer بالهللة (الثابت رقم 3). عمود
+    -- numeric بريالات ليس سعر أساس صالحاً هنا، ويُعامَل كغير موجود.
+    and a.atttypid = any (array['int2'::regtype, 'int4'::regtype, 'int8'::regtype])
+  order by array_position(
+    array['payg_price_halalas', 'base_price_halalas', 'base_halalas'],
+    a.attname::text
+  )
+  limit 1;
+$$;
+
+-- يعيد سعر الأساس (هللات) من **نفس الصفّ** الذي يختاره `fn_price_turnover_task`
+-- (sql/030): ترتيب الاختيار أدناه نسخة حرفية من ترتيبه — صفّ نوع الوحدة يسبق
+-- الصفّ العام، والأحدث `valid_from` يسبق الأقدم. لو اختار الحارس صفّاً آخر
+-- لأمكن أن يجد سعراً في صفّ قديم بينما يُسعّر 030 من صفّ أحدث بلا سعر — وهو
+-- الخطأ الصامت نفسه من باب آخر.
+-- يعيد null حين: لا عمود أساس، أو لا صفّ مطابق، أو الصفّ المختار سعره null.
+create or replace function fn_price_book_base_halalas(p_unit_type unit_type)
+returns integer
+language plpgsql
+stable
+as $$
+declare
+  v_col text := fn_price_book_base_column();
+  v_base integer;
+begin
+  if v_col is null then
+    return null;
+  end if;
+
+  execute format(
+    'select pb.%I::integer
+       from public.price_book pb
+      where pb.unit_type is null or pb.unit_type = $1
+      order by (pb.unit_type is not null) desc, pb.valid_from desc
+      limit 1',
+    v_col
+  ) into v_base using p_unit_type;
+
+  return v_base;
+end;
+$$;
+
+-- نفس منطق fn_append_task_event أعلاه: لا داعي لأن يناديهما أحد من العملاء.
+-- الدالتان تعملان بصلاحيات المُستدعي (لا SECURITY DEFINER) وترثان
+-- `search_path` المُحصَّن من fn_create_manual_task التي تناديهما.
+revoke execute on function fn_price_book_base_column() from public;
+revoke execute on function fn_price_book_base_halalas(unit_type) from public;
+
 -- ── fn_create_manual_task: host-initiated "طلب تنظيف يدوي" ──────────────
 -- Not one of the state *transitions* above, but creation needs the same
 -- write-through-a-function discipline (price pinning from price_book) so
 -- a host can never set their own price. Spec: Host Portal "طلب يدوي".
+--
+-- ⟨rev-08⟩ كانت تسعّر بـ`coalesce(v_price.urgent_fee_halalas, 0)`: رسوم
+-- الاستعجال بدل سعر الأساس، و**صفر** إن لم يوجد صفّ مطابق في `price_book` —
+-- فتُنشأ مهمة مفوترة بسعر خاطئ أو مجاناً بلا أي إنذار. صارت الآن:
+--   1. ترفض صراحةً (raise) إن لم يتوفّر **سعر أساس صالح** للوحدة — لا سقوط
+--      صامت إلى صفر ولا إلى رسوم الاستعجال،
+--   2. تسعّر عبر `fn_price_turnover_task` (sql/030): مصدر التسعير الوحيد في
+--      النظام، فالمهمة اليدوية والمهمة المولَّدة تُسعَّران بالمنطق نفسه.
+-- ⚠️ اعتماد معلوم (على وكيل موجة الفوترة، ملف 030 + `src/schema/billing.ts`):
+--   أ. إضافة عمود سعر أساس لكل نوع وحدة في `price_book` — بلا هذا العمود
+--      ترفض هذه الدالة كل مهمة يدوية على وحدة بلا اشتراك، عمداً،
+--   ب. وصل `fn_price_turnover_task` بالعمود بدل سقوطها إلى
+--      `urgent_fee_halalas` ⟨price-01⟩. الفحص الثاني بعد التسعير أدناه
+--      يحرس هذه النقطة: أساس غير موجب بلا اشتراك ⇒ رفض، لا مهمة مجانية.
 create or replace function fn_create_manual_task(
   p_property_id uuid,
   p_window_start timestamptz,
@@ -531,13 +739,21 @@ create or replace function fn_create_manual_task(
 returns turnover_tasks
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_property properties;
-  v_price price_book;
   v_task turnover_tasks;
+  v_slack integer;
   v_base integer;
+  v_kit integer;
+  v_urgent integer;
+  v_total integer;
+  v_share integer;
+  v_has_subscription boolean;
+  v_book_base integer;
+  v_base_column text;
+  v_reason text;
 begin
   perform fn_require_role(array['host_owner', 'ops']);
 
@@ -552,12 +768,79 @@ begin
     raise exception 'window_end must be after window_start' using errcode = '22023';
   end if;
 
-  select * into v_price from price_book
-  where unit_type is null or unit_type = v_property.unit_type
-  order by (unit_type is not null) desc, valid_from desc
-  limit 1;
+  -- slack = النافذة − مدة التنفيذ المتوقعة، بنفس صيغة fn_generate_turnover_task
+  -- (sql/030). المهام اليدوية كانت تحسبه = النافذة كاملة، فتطول مهلة العرض
+  -- (min(30, slack/3)) ويسقط شرط البث للاحتياطي ورسوم العاجل (slack < 180).
+  -- يُحسَب قبل التسعير لأن رسوم الاستعجال تعتمد عليه.
+  v_slack := greatest(
+    0,
+    extract(epoch from (p_window_end - p_window_start))::integer / 60
+      - fn_expected_execution_minutes(p_kind)
+  );
 
-  v_base := coalesce(v_price.urgent_fee_halalas, 0); -- TODO(M2): plug the real payg/manual price once plans wiring lands.
+  -- ⟨rev-08⟩ لا سعر أساس ⇒ رفض صريح. مهمة بسعر صفر تمرّ عبر الفوترة بلا
+  -- أي إنذار، فتُنجَز وتُسلَّم ولا يُحاسَب عليها أحد — الخطأ الصامت هنا
+  -- أغلى من فشل الطلب.
+  --
+  -- ⟨rev-08b⟩ الفحص على **توفّر سعر أساس صالح**، لا على وجود صفّ في
+  -- `price_book`: الصفّ العام موجود على النسخة وفي البذر بلا سعر أساس، فكان
+  -- الحارس يمرّ على لا شيء. مصدران مقبولان لا ثالث لهما:
+  --   (أ) اشتراك يغطّي شهر الرياض الحالي ⇒ الأساس من `plans`، وأعمدة السعر
+  --       فيها NOT NULL فالمصدر مضمون (شاملاً الأساس صفراً حين تغطّي الباقة
+  --       الدوران — صفر مشروع لأن المضيف دفع شهرياً)،
+  --   (ب) سعر أساس موجب في **الصفّ الذي يختاره 030 نفسه** من `price_book`.
+  v_has_subscription := exists (
+    select 1 from subscriptions s
+    join plans pl on pl.id = s.plan_id
+    where s.property_id = p_property_id
+      and s.period = date_trunc('month', now() at time zone 'Asia/Riyadh')::date
+  );
+
+  if not v_has_subscription then
+    v_base_column := fn_price_book_base_column();
+    v_book_base := fn_price_book_base_halalas(v_property.unit_type);
+
+    if v_book_base is null or v_book_base <= 0 then
+      v_reason := case
+        when v_base_column is null then
+          'price_book has no per-unit-type base price column yet (expected one of '
+          || 'payg_price_halalas / base_price_halalas / base_halalas, integer halalas) — '
+          || 'sql/030 and the Drizzle schema must add it'
+        when v_book_base is null then
+          'the price_book row that pricing would use leaves ' || v_base_column || ' null'
+        else
+          'the price_book row that pricing would use has ' || v_base_column || ' = ' || v_book_base
+      end;
+
+      raise exception
+        'cannot price a % task for property % (unit_type %): no subscription covers this month and no usable base price exists in price_book for unit_type % — % — refusing to create a task at an invented price',
+        p_kind, p_property_id, v_property.unit_type, v_property.unit_type, v_reason
+        using errcode = '22023';
+    end if;
+  end if;
+
+  select pr.base_halalas, pr.kit_halalas, pr.urgent_fee_halalas, pr.total_halalas, pr.partner_share_pct
+    into v_base, v_kit, v_urgent, v_total, v_share
+  from fn_price_turnover_task(v_property, p_kind, v_slack) pr;
+
+  if not found or v_total is null then
+    raise exception
+      'pricing returned no row for property % (kind %) — refusing to create an unpriced task',
+      p_property_id, p_kind
+      using errcode = '22023';
+  end if;
+
+  -- ⟨rev-08b⟩ طبقة ثانية، **بعد** التسعير: الحارس أعلاه أثبت أن `price_book`
+  -- يحمل سعر أساس موجباً لهذه الوحدة، فإن عاد المُسعِّر بأساس غير موجب فذلك
+  -- يعني أن `fn_price_turnover_task` لم تُوصَل بعد بعمود سعر الأساس
+  -- ⟨price-01⟩. لا نمرّر مهمة مجانية بصمت لأن الخلل في ملف آخر.
+  -- (لا يُفحص مع الاشتراك: باقة تغطّي الدوران أساسها صفر مشروعاً.)
+  if not v_has_subscription and coalesce(v_base, 0) <= 0 then
+    raise exception
+      'pricing returned base % for property % (kind %) although price_book holds a usable base price (% = %) — fn_price_turnover_task (sql/030) is not wired to the base price column yet; refusing to create a task at an invented price',
+      coalesce(v_base, 0), p_property_id, p_kind, v_base_column, v_book_base
+      using errcode = '22023';
+  end if;
 
   perform set_config('app.fn_write', 'on', true);
   insert into turnover_tasks (
@@ -565,19 +848,15 @@ begin
     partner_id, price_base_halalas, price_kit_halalas, price_urgent_fee_halalas,
     price_total_halalas, partner_share_pct
   ) values (
-    p_property_id, p_kind, p_window_start, p_window_end,
-    -- slack = النافذة − مدة التنفيذ المتوقعة، بنفس صيغة fn_generate_turnover_task
-    -- (sql/030). المهام اليدوية كانت تحسبه = النافذة كاملة، فتطول مهلة العرض
-    -- (min(30, slack/3)) ويسقط شرط البث للاحتياطي ورسوم العاجل (slack < 180).
-    greatest(
-      0,
-      extract(epoch from (p_window_end - p_window_start))::integer / 60
-        - fn_expected_execution_minutes(p_kind)
-    ),
-    'scheduled', v_property.primary_partner_id, v_base, 0, 0, v_base, 0
+    p_property_id, p_kind, p_window_start, p_window_end, v_slack,
+    'scheduled', v_property.primary_partner_id,
+    v_base, v_kit, v_urgent, v_total, v_share
   ) returning * into v_task;
 
-  perform fn_append_task_event(v_task.id, 'created_manual', current_app_user(), jsonb_build_object('property_id', p_property_id));
+  perform fn_append_task_event(
+    v_task.id, 'created_manual', current_app_user(),
+    jsonb_build_object('property_id', p_property_id, 'price_total_halalas', v_total)
+  );
   return v_task;
 end;
 $$;
@@ -592,7 +871,7 @@ create or replace function fn_bill_invoice(p_invoice_id uuid)
 returns invoices
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_invoice invoices;

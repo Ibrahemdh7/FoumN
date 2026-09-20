@@ -2,8 +2,9 @@
 -- IDs shared by the other files' comments, and a couple of tiny SQL
 -- functions the other test files call to insert an ops-context fixture
 -- inline. Not required by pgTAP itself, just avoids repeating the same
--- `select set_config(...)` boilerplate everywhere. Loaded once via
--- `\i 000_helpers.sql` at the top of every other test file (see README).
+-- `select set_config(...)` boilerplate everywhere. Loaded once by the
+-- harness (scripts/pgtap.mjs) over the OWNER connection before the suite
+-- runs — no test file includes it itself, and none may (see below).
 create or replace function test_as_ops() returns void
 language sql as $$
   select set_config('app.role', 'ops', true), set_config('app.user_id', 'pgtap', true), set_config('app.org_id', '', true);

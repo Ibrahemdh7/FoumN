@@ -74,6 +74,22 @@ jobs:
       # skips every later step in the job, so with vitest last a red gate
       # would have buried the unit-test result and one broken thing would
       # hide another. This order reports the cheap, independent signal first.
+      # supabase/migrations/ مُخرَج مولَّد بالكامل من packages/db/sql/ (راجع
+      # supabase/README.md). لا شيء كان يفرض تزامنهما — وفي 2026-09-20 وُجدت
+      # نسخة بائدة من دالة كشف كود الباب هناك تحمل ثغراتها الثلاث كاملةً،
+      # أي مصدر حقيقة موازٍ يُلغي إصلاحاً أمنياً بصمت لو طُبِّق. هذا الحارس
+      # يُعيد التوليد ويفشل عند أي فرق، فلا يعود الانجراف بلا إنذار.
+      - name: Supabase migrations are in sync with packages/db/sql
+        run: |
+          npm run supabase:migrations --workspace=@foumn/db
+          if ! git diff --quiet -- supabase/migrations; then
+            echo "::error::supabase/migrations/ انحرف عن packages/db/sql/."
+            echo "شغّل: npm run supabase:migrations --workspace=@foumn/db وكوّت الناتج."
+            git diff --stat -- supabase/migrations
+            exit 1
+          fi
+          echo "supabase/migrations/ مُزامَن."
+
       - name: Unit tests (vitest)
         run: npm run test
 

@@ -9,16 +9,18 @@
  *   2. تفسير مخرجات TAP — لو عدّ الفشل خطأً لخرج المرفاع بصفر رغم الفشل،
  *      وهذا أسوأ من لا مرفاع: ثقة كاذبة.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildAppUrl,
+  loadHelpers,
   parseTap,
   rowsToTapLines,
   run,
   runSuite,
+  selectHelperFiles,
   selectTestFiles,
   assertNotTransactionPooler,
 } from "./pgtap.mjs";
@@ -186,6 +188,52 @@ describe("selectTestFiles", () => {
 
   it("لا يُلحق ملف التحقّق حين لا يكون موجوداً في المجلد", () => {
     expect(selectTestFiles(["010_rls.sql", "020_x.sql"], "010")).toEqual(["010_rls.sql"]);
+  });
+});
+
+/**
+ * القائمة المقابلة: ما يُحمَّل **بدور المالك** قبل الحزمة. فصلها عن
+ * `selectTestFiles` ليس تجميلاً — القائمتان تُشغَّلان باتصالين مختلفين
+ * وصلاحيتين مختلفتين، وتقاطعهما يعني إمّا ملف اختبار يمرّ فراغياً بالمالك،
+ * وإمّا ملف مساعدات يفشل بـ`permission denied` بدور التطبيق.
+ */
+describe("selectHelperFiles", () => {
+  const names = [
+    "021_engine.sql",
+    "000_helpers.sql",
+    "010_rls.sql",
+    "999_harness_selfcheck.sql",
+    "notes.md",
+  ];
+
+  it("يختار ملف المساعدات وحده", () => {
+    expect(selectHelperFiles(names)).toEqual(["000_helpers.sql"]);
+  });
+
+  it("لا يختار أي ملف اختبار", () => {
+    expect(selectHelperFiles(names)).not.toContain("010_rls.sql");
+    expect(selectHelperFiles(names)).not.toContain("999_harness_selfcheck.sql");
+  });
+
+  it("يستبعد ما ليس ‎.sql ولو بدأ بالبادئة نفسها", () => {
+    expect(selectHelperFiles(["000_helpers.md", "000_notes.txt"])).toEqual([]);
+  });
+
+  it("يرتّب مساعدات متعددة معجمياً — ترتيب التحميل يهمّ حين يستدعي أحدها الآخر", () => {
+    expect(selectHelperFiles(["000_b.sql", "000_a.sql"])).toEqual(["000_a.sql", "000_b.sql"]);
+  });
+
+  it("يعيد قائمة فارغة حين لا مساعدات — والمرفاع يتوقّف عندها لا يُكمل", () => {
+    expect(selectHelperFiles(["010_rls.sql"])).toEqual([]);
+  });
+
+  /** القائمتان لا تتقاطعان: لا ملف يُشغَّل مرتين ولا بالاتصال الخطأ. */
+  it("لا تتقاطع قائمة المساعدات مع قائمة الاختبارات", () => {
+    const helpers = selectHelperFiles(names);
+    const tests = selectTestFiles(names);
+    expect(helpers.filter((n) => tests.includes(n))).toEqual([]);
+    expect(helpers.length).toBeGreaterThan(0);
+    expect(tests.length).toBeGreaterThan(0);
   });
 });
 
@@ -397,6 +445,67 @@ describe("runSuite", () => {
 });
 
 /**
+ * تحميل المساعدات نقيض `runSuite` في كل شيء: يُنفَّذ **بدور المالك** لا بدور
+ * التطبيق، ولا يُفسَّر كـTAP (لا `plan()` فيه)، و**لا يواصل بعد فشل**.
+ *
+ * عدم المواصلة هو المطلب بعينه: حزمة تُشغَّل بلا مساعدات تُخرج خمسة أخطاء
+ * `function test_as_ops() does not exist` — كلها أعراض لسبب واحد لا يظهر في
+ * أيٍّ منها. فالفشل هنا يجب أن يصعد فوراً ليُبلَّغ عنه بسببه الحقيقي.
+ */
+describe("loadHelpers", () => {
+  it("ينفّذ نصّ كل ملف مساعدات بالترتيب", async () => {
+    const executed = [];
+    await loadHelpers({
+      files: ["000_a.sql", "000_b.sql"],
+      readFile: (f) => `-- ${f}`,
+      runSql: (text) => executed.push(text),
+    });
+    expect(executed).toEqual(["-- 000_a.sql", "-- 000_b.sql"]);
+  });
+
+  /**
+   * `permission denied for schema public` وحدها لا تقول **أي ملف** سبّبتها.
+   * إلحاق الاسم بالرسالة هو الفرق بين تقرير يُصلَح وتقرير يُخمَّن.
+   */
+  it("يُلحق اسم الملف بالخطأ — الرسالة الخام لا تسمّي مصدرها", async () => {
+    await expect(
+      loadHelpers({
+        files: ["000_helpers.sql"],
+        readFile: () => "create function ...",
+        runSql: () => {
+          throw new Error("permission denied for schema public");
+        },
+      }),
+    ).rejects.toThrow(/000_helpers\.sql.*permission denied for schema public/s);
+  });
+
+  it("يصعد بخطأ القراءة كذلك لا بخطأ التنفيذ وحده", async () => {
+    await expect(
+      loadHelpers({
+        files: ["000_helpers.sql"],
+        readFile: () => {
+          throw new Error("ENOENT: no such file");
+        },
+        runSql: () => {},
+      }),
+    ).rejects.toThrow(/000_helpers\.sql.*ENOENT/s);
+  });
+
+  it("لا يُنفّذ الملف التالي بعد فشل الأول", async () => {
+    const executed = [];
+    await loadHelpers({
+      files: ["000_a.sql", "000_b.sql"],
+      readFile: (f) => f,
+      runSql: (text) => {
+        executed.push(text);
+        throw new Error("boom");
+      },
+    }).catch(() => {});
+    expect(executed).toEqual(["000_a.sql"]);
+  });
+});
+
+/**
  * كود الخروج **هو** المنتج: مرفاع يبلّغ عن الفشل ثم يخرج بصفر لا يكسر أي بناء،
  * وهو ما كان بلا تغطية لأن حلقة التشغيل كانت محبوسة في `main()` غير المصدَّرة.
  * `run()` تحقن الاتصال، فتُختبر الحلقة كاملة — من قراءة البيئة إلى القيمة
@@ -408,81 +517,163 @@ describe("run", () => {
     FOUMN_APP_PASSWORD: "apppw",
   };
 
-  /** بديل postgres.js: قالب موسوم يجيب على استعلامات الاستطلاع، و`unsafe` يعيد TAP. */
-  function fakeSql({ role = "foumn_app", pgtapInstalled = true, tap = () => [] } = {}) {
-    const state = { ended: false, executed: [], settings: [] };
+  /**
+   * نصّان متمايزان لا نصّ واحد: بهما يُثبَت **أين** نُفِّذ كلّ شيء — نصّ المساعدات
+   * يجب ألّا يُرى إلا على اتصال المالك، ونصّ الاختبار إلا على اتصال دور التطبيق.
+   */
+  const HELPERS_SQL =
+    "create or replace function test_as_ops() returns void language sql as $$ select 1 $$;";
+  const TEST_SQL = "select plan(1);";
+
+  /**
+   * بديل postgres.js: قالب موسوم يجيب على استعلامات الاستطلاع، و`unsafe` يعيد TAP.
+   *
+   * `trace` مشترك بين الاتصالين، فيلتقط **الترتيب** بينهما — وهو نصف ما يُثبَت
+   * هنا: المساعدات بالمالك أولاً، ثم يُغلق اتصاله، ثم تُشغَّل الحزمة بدور التطبيق.
+   *
+   * ⚠️ وهو السجلّ **الوحيد** الذي يقيس الترتيب: `state.queries` يملؤه القالب
+   * الموسوم وحده، و`state.executed` يملؤه `unsafe()` وحده — سجلّان لا يلتقيان،
+   * فأي تأكيد ترتيب يقارن بينهما لا يقول شيئاً. لذلك يُسجَّل في `trace` كلٌّ من
+   * تثبيت `search_path` (`:pin`) والتنفيذ (`:sql`) والإغلاق (`:end`).
+   */
+  function fakeSql({
+    role = "foumn_app",
+    pgtapInstalled = true,
+    helpersVisible = { present: true, executable: true },
+    queryError = null,
+    tap = () => [],
+    label = "app",
+    trace = [],
+  } = {}) {
+    const state = { ended: false, executed: [], settings: [], queries: [], trace };
     const tag = async (strings, ...values) => {
       const text = strings.join("?");
+      state.queries.push(text);
+      // اتصال ميت: كل استعلام عليه يرمي. سُجِّل نصّ الاستعلام ولم يُسجَّل أثره —
+      // فاستعلام فاشل لم يثبّت شيئاً.
+      if (queryError) throw new Error(queryError);
+      // علامة التثبيت في `trace` لا في `state.queries` وحده: بدونها يصير تأكيد
+      // «التثبيت قبل التحميل» فراغياً — يمرّ أخضر ولو نُقل التثبيت بعد
+      // `loadHelpers()` حيث لا أثر له إطلاقاً.
+      if (text.includes("search_path")) trace.push(`${label}:pin`);
+      // ⚠️ قبل فحص `current_user`: استعلام رؤية المساعدات يحوي `current_user`
+      // داخل `has_function_privilege`، فترتيب الفحوص هنا ليس اعتباطياً.
+      if (text.includes("to_regprocedure")) return [helpersVisible];
       if (text.includes("current_user")) return [{ role, db: "foumn_test" }];
       if (text.includes("pg_extension")) return pgtapInstalled ? [{ present: 1 }] : [];
       if (text.includes("set_config")) {
-        state.settings.push(values[0]);
+        state.settings.push(values[0] ?? text);
         return [{}];
       }
       return [{}];
     };
     tag.unsafe = (text) => {
       state.executed.push(text);
+      trace.push(`${label}:${text === "rollback" ? "rollback" : "sql"}`);
       const p = Promise.resolve(text === "rollback" ? [] : tap(text));
       p.simple = () => p;
       return p;
     };
     tag.end = async () => {
       state.ended = true;
+      trace.push(`${label}:end`);
     };
     tag.state = state;
     return tag;
   }
 
+  /**
+   * اتصالان لا واحد، و`connect` يوجّه **بالرابط لا بالترتيب**: ما كان اسم
+   * مستخدمه `foumn_app.*` يذهب لاتصال الحزمة، وما عداه لاتصال المالك.
+   *
+   * التوجيه بالرابط تأكيد ضمني بذاته: لو حمّل المرفاع المساعدات على الرابط
+   * المُبدَّل الدور — أي بدور التطبيق — لوصلت إلى اتصال الحزمة وانكشف الأمر
+   * هنا، بدل أن يمرّ بصمت ثم يفشل على النسخة الحيّة بـpermission denied.
+   */
+  function harness({
+    ownerConnectError = null,
+    ownerSqlError = null,
+    ownerQueryError = null,
+    ownerRole = "postgres",
+    ...appOptions
+  } = {}) {
+    const trace = [];
+    const app = fakeSql({ ...appOptions, label: "app", trace });
+    const owner = fakeSql({
+      role: ownerRole,
+      label: "owner",
+      trace,
+      queryError: ownerQueryError,
+      tap: () => {
+        if (ownerSqlError) throw new Error(ownerSqlError);
+        return [];
+      },
+    });
+    const calls = [];
+    const connect = async (url) => {
+      calls.push(url);
+      let user = "";
+      try {
+        user = decodeURIComponent(new URL(url).username);
+      } catch {
+        /* رابط غير صالح: عامله معاملة رابط المالك. */
+      }
+      if (user.startsWith("foumn_app")) return app;
+      if (ownerConnectError) throw new Error(ownerConnectError);
+      return owner;
+    };
+    return { connect, app, owner, calls, trace };
+  }
+
   const silent = { log: () => {}, error: () => {} };
   const oneFile = {
-    listFiles: () => ["010_rls.sql", "999_harness_selfcheck.sql"],
-    readFile: () => "select plan(1);",
+    listFiles: () => ["000_helpers.sql", "010_rls.sql", "999_harness_selfcheck.sql"],
+    readFile: (f) => (f === "000_helpers.sql" ? HELPERS_SQL : TEST_SQL),
   };
   const greenTap = () => [[{ plan: "1..1" }], [{ t: "ok 1 - العزل قائم" }]];
   const redTap = () => [[{ plan: "1..1" }], [{ t: "not ok 1 - شريك آخر رأى مهام هذا الشريك" }]];
 
   it("يعيد 1 حين يُخرج منفّذ SQL سطر not ok", async () => {
-    const sql = fakeSql({ tap: redTap });
-    const code = await run({ env, argv: [], connect: async () => sql, ...oneFile, ...silent });
+    const h = harness({ tap: redTap });
+    const code = await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
     expect(code).toBe(1);
   });
 
   it("يعيد 0 حين تكون كل الملفات خضراء", async () => {
-    const sql = fakeSql({ tap: greenTap });
-    const code = await run({ env, argv: [], connect: async () => sql, ...oneFile, ...silent });
+    const h = harness({ tap: greenTap });
+    const code = await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
     expect(code).toBe(0);
   });
 
-  it("يغلق الاتصال حتى حين يفشل التشغيل", async () => {
-    const sql = fakeSql({ tap: redTap });
-    await run({ env, argv: [], connect: async () => sql, ...oneFile, ...silent });
-    expect(sql.state.ended).toBe(true);
+  it("يغلق اتصال الحزمة حتى حين يفشل التشغيل", async () => {
+    const h = harness({ tap: redTap });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(h.app.state.ended).toBe(true);
   });
 
   /**
    * تشغيل بدور المالك يمرّ خضراء فراغياً — المالك معفى من RLS. تحذير لا يغيّر
    * كود الخروج يعني أن `--file 010` بدور المالك يُخرج «كل الملفات خضراء» وكود 0.
    */
-  it("يعيد 1 — لا تحذيراً — حين لا يكون الدور الجاري دور التطبيق", async () => {
-    const sql = fakeSql({ role: "postgres", tap: greenTap });
-    const code = await run({ env, argv: [], connect: async () => sql, ...oneFile, ...silent });
+  it("يعيد 1 — لا تحذيراً — حين لا يكون دور اتصال الحزمة دور التطبيق", async () => {
+    const h = harness({ role: "postgres", tap: greenTap });
+    const code = await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
     expect(code).toBe(1);
   });
 
   it("لا يشغّل أي ملف اختبار حين يكون الدور خاطئاً", async () => {
-    const sql = fakeSql({ role: "postgres", tap: greenTap });
-    await run({ env, argv: [], connect: async () => sql, ...oneFile, ...silent });
-    expect(sql.state.executed).toEqual([]);
+    const h = harness({ role: "postgres", tap: greenTap });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(h.app.state.executed).toEqual([]);
   });
 
   it("يسمّي الدور الخاطئ ودور التطبيق في رسالة الخطأ", async () => {
     const errors = [];
-    const sql = fakeSql({ role: "postgres", tap: greenTap });
+    const h = harness({ role: "postgres", tap: greenTap });
     await run({
       env,
       argv: [],
-      connect: async () => sql,
+      connect: h.connect,
       ...oneFile,
       log: () => {},
       error: (m) => errors.push(String(m)),
@@ -492,8 +683,8 @@ describe("run", () => {
   });
 
   it("يعيد 1 حين لا يكون امتداد pgtap مثبّتاً", async () => {
-    const sql = fakeSql({ pgtapInstalled: false, tap: greenTap });
-    const code = await run({ env, argv: [], connect: async () => sql, ...oneFile, ...silent });
+    const h = harness({ pgtapInstalled: false, tap: greenTap });
+    const code = await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
     expect(code).toBe(1);
   });
 
@@ -524,11 +715,11 @@ describe("run", () => {
   });
 
   it("يعيد 1 حين لا يطابق --file أي ملف", async () => {
-    const sql = fakeSql({ tap: greenTap });
+    const h = harness({ tap: greenTap });
     const code = await run({
       env,
       argv: ["--file", "زائف"],
-      connect: async () => sql,
+      connect: h.connect,
       ...oneFile,
       ...silent,
     });
@@ -536,32 +727,25 @@ describe("run", () => {
   });
 
   it("يصل الرابط المبني بدور التطبيق إلى طبقة الاتصال", async () => {
-    let seen;
-    const sql = fakeSql({ tap: greenTap });
-    await run({
-      env,
-      argv: [],
-      connect: async (url) => {
-        seen = url;
-        return sql;
-      },
-      ...oneFile,
-      ...silent,
-    });
-    expect(new URL(seen).username).toBe("foumn_app.ibrahim");
-    expect(seen).not.toContain("adminpw");
+    const h = harness({ tap: greenTap });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    const appCall = h.calls.find((u) =>
+      decodeURIComponent(new URL(u).username).startsWith("foumn_app"),
+    );
+    expect(new URL(appCall).username).toBe("foumn_app.ibrahim");
+    expect(appCall).not.toContain("adminpw");
   });
 
   it("ينقل مفتاح التحقّق من البيئة إلى إعداد الجلسة", async () => {
-    const sql = fakeSql({ tap: greenTap });
+    const h = harness({ tap: greenTap });
     await run({
       env: { ...env, FOUMN_PGTAP_SELFCHECK: "1" },
       argv: [],
-      connect: async () => sql,
+      connect: h.connect,
       ...oneFile,
       ...silent,
     });
-    expect(sql.state.settings).toEqual(["1"]);
+    expect(h.app.state.settings).toEqual(["1"]);
   });
 
   /**
@@ -570,13 +754,13 @@ describe("run", () => {
    * نفس الثقة الكاذبة من باب آخر. الغياب حالة فشل، لا حالة «تخطَّ بهدوء».
    */
   it("يعيد 1 حين يغيب ملف التحقّق عن الحزمة", async () => {
-    const sql = fakeSql({ tap: greenTap });
+    const h = harness({ tap: greenTap });
     const code = await run({
       env,
       argv: [],
-      connect: async () => sql,
-      listFiles: () => ["010_rls.sql"],
-      readFile: () => "select plan(1);",
+      connect: h.connect,
+      listFiles: () => ["000_helpers.sql", "010_rls.sql"],
+      readFile: oneFile.readFile,
       ...silent,
     });
     expect(code).toBe(1);
@@ -584,13 +768,13 @@ describe("run", () => {
 
   it("يسمّي ملف التحقّق الغائب في رسالة الخطأ", async () => {
     const errors = [];
-    const sql = fakeSql({ tap: greenTap });
+    const h = harness({ tap: greenTap });
     await run({
       env,
       argv: [],
-      connect: async () => sql,
-      listFiles: () => ["010_rls.sql"],
-      readFile: () => "select plan(1);",
+      connect: h.connect,
+      listFiles: () => ["000_helpers.sql", "010_rls.sql"],
+      readFile: oneFile.readFile,
       log: () => {},
       error: (m) => errors.push(String(m)),
     });
@@ -602,7 +786,7 @@ describe("run", () => {
       run({
         env: { DIRECT_URL: "ليس رابطاً", FOUMN_APP_PASSWORD: "apppw" },
         argv: [],
-        connect: async () => fakeSql({ tap: greenTap }),
+        connect: harness({ tap: greenTap }).connect,
         ...oneFile,
         ...silent,
       }),
@@ -616,7 +800,7 @@ describe("run", () => {
    */
   it("لا يطبع كلمة مرور المالك القادمة في DIRECT_URL", async () => {
     const lines = [];
-    const sql = fakeSql({
+    const h = harness({
       tap: () => {
         throw new Error("connection failed using password 0wnerS3cret");
       },
@@ -627,7 +811,7 @@ describe("run", () => {
         FOUMN_APP_PASSWORD: "apppw",
       },
       argv: [],
-      connect: async () => sql,
+      connect: h.connect,
       ...oneFile,
       log: (m) => lines.push(String(m)),
       error: (m) => lines.push(String(m)),
@@ -637,7 +821,7 @@ describe("run", () => {
 
   it("لا يطبع كلمة مرور دور التطبيق في أي سطر", async () => {
     const lines = [];
-    const sql = fakeSql({
+    const h = harness({
       tap: () => {
         throw new Error("password authentication failed for user (s3cr3tpw)");
       },
@@ -645,12 +829,319 @@ describe("run", () => {
     await run({
       env: { ...env, FOUMN_APP_PASSWORD: "s3cr3tpw" },
       argv: [],
-      connect: async () => sql,
+      connect: h.connect,
       ...oneFile,
       log: (m) => lines.push(String(m)),
       error: (m) => lines.push(String(m)),
     });
     expect(lines.join("\n")).not.toContain("s3cr3tpw");
+  });
+
+  /* ─────────────── تحميل المساعدات باتصال المالك (استثناء مقصود) ─────────────── */
+
+  /**
+   * المشكلة المُقاسة التي وُجدت هذه الحالات لأجلها: `000_helpers.sql` يُعرّف
+   * `test_as_ops()`/`test_as()` بـ`create or replace function` على مخطط
+   * `public`، ودور التطبيق **ممنوع من CREATE هناك** (مُقاس على النسخة:
+   * `permission denied for schema public`). والمرفاع كان يشغّل كل شيء بدور
+   * التطبيق، فالمساعدات لا تُحمَّل أبداً وتفشل خمسة ملفات بـ
+   * `function test_as_ops() does not exist` — خطأ يُضلِّل تماماً عن سببه.
+   */
+  it("يفتح اتصال المالك برابط DIRECT_URL كما هو — بلا تبديل الدور", async () => {
+    const h = harness({ tap: greenTap });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(h.calls[0]).toBe(env.DIRECT_URL);
+    expect(new URL(h.calls[0]).username).toBe("postgres.ibrahim");
+  });
+
+  it("يحمّل 000_helpers.sql باتصال المالك", async () => {
+    const h = harness({ tap: greenTap });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(h.owner.state.executed).toEqual([HELPERS_SQL]);
+  });
+
+  /** المالك معفى من RLS: لو مرّ ملف اختبار واحد من هنا لمرّ فراغياً. */
+  it("لا يشغّل أي ملف اختبار باتصال المالك", async () => {
+    const h = harness({ tap: greenTap });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(h.owner.state.executed).not.toContain(TEST_SQL);
+    expect(h.app.state.executed).toContain(TEST_SQL);
+  });
+
+  it("لا يحمّل المساعدات على اتصال دور التطبيق", async () => {
+    const h = harness({ tap: greenTap });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(h.app.state.executed).not.toContain(HELPERS_SQL);
+  });
+
+  it("يحمّل المساعدات ويغلق اتصال المالك **قبل** أول ملف اختبار", async () => {
+    const h = harness({ tap: greenTap });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    const loadedAt = h.trace.indexOf("owner:sql");
+    const closedAt = h.trace.indexOf("owner:end");
+    const firstTestAt = h.trace.indexOf("app:sql");
+    expect(loadedAt).toBeGreaterThanOrEqual(0);
+    expect(closedAt).toBeGreaterThan(loadedAt);
+    expect(firstTestAt).toBeGreaterThan(closedAt);
+  });
+
+  it("يحمّل المساعدات كذلك حين يُطلب ملف واحد بـ--file", async () => {
+    const h = harness({ tap: greenTap });
+    await run({ env, argv: ["--file", "010_rls"], connect: h.connect, ...oneFile, ...silent });
+    expect(h.owner.state.executed).toEqual([HELPERS_SQL]);
+  });
+
+  /**
+   * ⚠️ جوهر المطلب: التوقّف برسالة تسمّي السبب. المواصلة بلا مساعدات تُنتج خمسة
+   * أخطاء `does not exist` تُضلِّل قارئها عن سببها الحقيقي — وهو ما وقع فعلاً.
+   */
+  it("يعيد 1 ولا يشغّل أي اختبار حين يتعذّر فتح اتصال المالك", async () => {
+    const h = harness({ tap: greenTap, ownerConnectError: "getaddrinfo ENOTFOUND db.example.net" });
+    const code = await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(code).toBe(1);
+    expect(h.app.state.executed).toEqual([]);
+    expect(h.calls).toEqual([env.DIRECT_URL]);
+  });
+
+  it("يسمّي سبب تعذّر اتصال المالك والملف الذي تعطّل تحميله", async () => {
+    const errors = [];
+    const h = harness({ tap: greenTap, ownerConnectError: "getaddrinfo ENOTFOUND db.example.net" });
+    await run({
+      env,
+      argv: [],
+      connect: h.connect,
+      ...oneFile,
+      log: () => {},
+      error: (m) => errors.push(String(m)),
+    });
+    const text = errors.join("\n");
+    expect(text).toContain("ENOTFOUND");
+    expect(text).toContain("000_helpers.sql");
+  });
+
+  /**
+   * الحالة السابقة تحقن فشلاً في `connect` نفسه — وهو فرع شبه غير مبلوغ على
+   * الحقيقة: `postgres(url)` **كسول**، يبني كائناً ولا يفتح مقبساً، فلا يرمي
+   * ENOTFOUND إطلاقاً. المسار الواقعي لفشل الشبكة هو هذا: أول استعلام على
+   * الاتصال (`select current_user`) هو من يرمي. الحكم يجب أن يكون هو هو —
+   * كود 1، لا ملف اختبار واحد مُشغَّل، ورسالة تسمّي السبب — وإلا كان الفرع
+   * المُغطّى غير المسلوك يوهم بتغطية ما يُسلَك فعلاً.
+   */
+  it("يعيد 1 ولا يشغّل أي اختبار حين يظهر فشل اتصال المالك عند أول استعلام", async () => {
+    const errors = [];
+    const h = harness({ tap: greenTap, ownerQueryError: "getaddrinfo ENOTFOUND db.example.net" });
+    const code = await run({
+      env,
+      argv: [],
+      connect: h.connect,
+      ...oneFile,
+      log: () => {},
+      error: (m) => errors.push(String(m)),
+    });
+    expect(code).toBe(1);
+    expect(h.owner.state.executed).toEqual([]);
+    expect(h.app.state.executed).toEqual([]);
+    // لم يُفتح اتصال الحزمة أصلاً: التوقّف قبله لا بعده.
+    expect(h.calls).toEqual([env.DIRECT_URL]);
+    expect(errors.join("\n")).toContain("ENOTFOUND");
+  });
+
+  /** الاتصال يُغلق ولو مات عند أول استعلام — لا مقبس معلّق بامتيازات المالك. */
+  it("يغلق اتصال المالك حين يموت عند أول استعلام", async () => {
+    const h = harness({ tap: greenTap, ownerQueryError: "getaddrinfo ENOTFOUND db.example.net" });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(h.owner.state.ended).toBe(true);
+  });
+
+  it("يعيد 1 ولا يشغّل أي اختبار حين يفشل تحميل المساعدات نفسه", async () => {
+    const h = harness({ tap: greenTap, ownerSqlError: "permission denied for schema public" });
+    const code = await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(code).toBe(1);
+    expect(h.app.state.executed).toEqual([]);
+  });
+
+  it("يسمّي الملف وسبب فشل التحميل — لا خمسة أخطاء does not exist", async () => {
+    const errors = [];
+    const h = harness({ tap: greenTap, ownerSqlError: "permission denied for schema public" });
+    await run({
+      env,
+      argv: [],
+      connect: h.connect,
+      ...oneFile,
+      log: () => {},
+      error: (m) => errors.push(String(m)),
+    });
+    const text = errors.join("\n");
+    expect(text).toContain("000_helpers.sql");
+    expect(text).toContain("permission denied for schema public");
+  });
+
+  it("يغلق اتصال المالك حتى حين يفشل تحميل المساعدات", async () => {
+    const h = harness({ tap: greenTap, ownerSqlError: "permission denied for schema public" });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(h.owner.state.ended).toBe(true);
+  });
+
+  it("لا يطبع كلمة مرور المالك في رسالة فشل تحميل المساعدات", async () => {
+    const lines = [];
+    const h = harness({
+      tap: greenTap,
+      ownerSqlError: "password authentication failed: 0wnerS3cret",
+    });
+    await run({
+      env: {
+        DIRECT_URL: "postgres://postgres.ibrahim:0wnerS3cret@db.example.net:5432/postgres",
+        FOUMN_APP_PASSWORD: "apppw",
+      },
+      argv: [],
+      connect: h.connect,
+      ...oneFile,
+      log: (m) => lines.push(String(m)),
+      error: (m) => lines.push(String(m)),
+    });
+    expect(lines.join("\n")).not.toContain("0wnerS3cret");
+  });
+
+  /**
+   * DIRECT_URL يشير إلى دور التطبيق = لا CREATE على public = نفس الفشل من باب
+   * آخر. رسالة تسمّي المتغيّر والدور أنفع من `permission denied` خام.
+   */
+  it("يعيد 1 حين يشير DIRECT_URL إلى دور التطبيق نفسه", async () => {
+    const errors = [];
+    const h = harness({ tap: greenTap, ownerRole: "foumn_app" });
+    const code = await run({
+      env,
+      argv: [],
+      connect: h.connect,
+      ...oneFile,
+      log: () => {},
+      error: (m) => errors.push(String(m)),
+    });
+    expect(code).toBe(1);
+    expect(h.owner.state.executed).toEqual([]);
+    expect(errors.join("\n")).toContain("DIRECT_URL");
+  });
+
+  /** غياب ملف المساعدات = نفس الخمسة أخطاء المُضلِّلة. يُمسَك قبل أي اتصال. */
+  it("يعيد 1 ولا يتصل أصلاً حين يغيب 000_helpers.sql عن المجلد", async () => {
+    const h = harness({ tap: greenTap });
+    const code = await run({
+      env,
+      argv: [],
+      connect: h.connect,
+      listFiles: () => ["010_rls.sql", "999_harness_selfcheck.sql"],
+      readFile: oneFile.readFile,
+      ...silent,
+    });
+    expect(code).toBe(1);
+    expect(h.calls).toEqual([]);
+  });
+
+  it("يسمّي ملف المساعدات الغائب في رسالة الخطأ", async () => {
+    const errors = [];
+    const h = harness({ tap: greenTap });
+    await run({
+      env,
+      argv: [],
+      connect: h.connect,
+      listFiles: () => ["010_rls.sql", "999_harness_selfcheck.sql"],
+      readFile: oneFile.readFile,
+      log: () => {},
+      error: (m) => errors.push(String(m)),
+    });
+    expect(errors.join("\n")).toContain("000_helpers.sql");
+  });
+
+  /**
+   * تثبيت المخطط قبل التحميل: `search_path` الافتراضي يبدأ بـ`"$user"`، فلو
+   * وُجد مخطط باسم مستخدم المالك لهبطت الدوال فيه ولم يرها دور التطبيق —
+   * «does not exist» نفسها رغم تحميل ناجح ظاهرياً.
+   */
+  it("يثبّت search_path على public قبل تحميل المساعدات", async () => {
+    const h = harness({ tap: greenTap });
+    await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    const pinnedAt = h.owner.state.queries.findIndex((q) => q.includes("search_path"));
+    expect(pinnedAt).toBeGreaterThanOrEqual(0);
+    expect(h.owner.state.queries[pinnedAt]).toContain("public");
+
+    // ⚠️ التثبيت **قبل** التنفيذ لا بعده — وهذا نصف المطلب لا حاشية عليه:
+    // تثبيت يلي `loadHelpers()` عديم الأثر تماماً (الدوال هبطت في مخطط
+    // `"$user"` قبله). والترتيب يُقاس على `trace` وحده: موضع التثبيت يأتي من
+    // القالب الموسوم وموضع التحميل من `unsafe()`، فمقارنتهما عبر `state.queries`
+    // — الذي لا يرى `unsafe()` — تأكيد فراغي يمرّ أخضر على الحالتين.
+    const pinAt = h.trace.indexOf("owner:pin");
+    const loadedAt = h.trace.indexOf("owner:sql");
+    expect(pinAt).toBeGreaterThanOrEqual(0);
+    expect(loadedAt).toBeGreaterThanOrEqual(0);
+    expect(pinAt).toBeLessThan(loadedAt);
+  });
+
+  /**
+   * الحلقة الأخيرة: حُمِّلت بالمالك — لكن هل **يراها** دور التطبيق؟ الفحص
+   * يسأل بلا تأهيل مخطط، تماماً كما تنادِيها ملفات الحزمة.
+   */
+  it("يعيد 1 حين لا يرى دور التطبيق المساعدات رغم تحميلها بالمالك", async () => {
+    const h = harness({ tap: greenTap, helpersVisible: { present: false, executable: false } });
+    const code = await run({ env, argv: [], connect: h.connect, ...oneFile, ...silent });
+    expect(code).toBe(1);
+    expect(h.app.state.executed).toEqual([]);
+  });
+
+  it("يعيد 1 حين يراها دور التطبيق ولا يملك حق تنفيذها", async () => {
+    const errors = [];
+    const h = harness({ tap: greenTap, helpersVisible: { present: true, executable: false } });
+    const code = await run({
+      env,
+      argv: [],
+      connect: h.connect,
+      ...oneFile,
+      log: () => {},
+      error: (m) => errors.push(String(m)),
+    });
+    expect(code).toBe(1);
+    expect(errors.join("\n")).toContain("test_as_ops()");
+  });
+
+  it("يميّز «لا يراها» عن «لا يملك تنفيذها» في الرسالة", async () => {
+    const unseen = [];
+    const forbidden = [];
+    await run({
+      env,
+      argv: [],
+      connect: harness({ tap: greenTap, helpersVisible: { present: false, executable: false } })
+        .connect,
+      ...oneFile,
+      log: () => {},
+      error: (m) => unseen.push(String(m)),
+    });
+    await run({
+      env,
+      argv: [],
+      connect: harness({ tap: greenTap, helpersVisible: { present: true, executable: false } })
+        .connect,
+      ...oneFile,
+      log: () => {},
+      error: (m) => forbidden.push(String(m)),
+    });
+    expect(unseen.join("\n")).not.toBe(forbidden.join("\n"));
+  });
+
+  /** حارس المنفذ يسبق **كل** اتصال، بما فيه اتصال المالك الجديد. */
+  it("لا يفتح أي اتصال — ولا اتصال المالك — على منفذ مجمّع المعاملات 6543", async () => {
+    const h = harness({ tap: greenTap });
+    await expect(
+      run({
+        env: {
+          DIRECT_URL: "postgres://postgres.ibrahim:adminpw@db.example.net:6543/postgres",
+          FOUMN_APP_PASSWORD: "apppw",
+        },
+        argv: [],
+        connect: h.connect,
+        ...oneFile,
+        ...silent,
+      }),
+    ).rejects.toThrow(/6543/);
+    expect(h.calls).toEqual([]);
   });
 });
 
@@ -727,5 +1218,65 @@ describe("999_harness_selfcheck.sql", () => {
   it("يبقى محاطاً بـbegin/rollback فلا يترك أثراً على القاعدة", () => {
     expect(/^\s*begin\s*;/m.test(code)).toBe(true);
     expect(/rollback\s*;\s*$/.test(code.trim())).toBe(true);
+  });
+});
+
+/**
+ * ملف المساعدات نفسه: عقده مع المرفاع مقروء من نصّه، لا من نيّة كاتبه.
+ *
+ * ثلاثة بنود يعتمد عليها المرفاع ولا يستطيع التحقّق منها وقت التشغيل:
+ * أنه **ليس** ملف اختبار (فلا يُدرَج في الحزمة)، وأنه **قابل لإعادة التطبيق**
+ * (المرفاع يحمّله في كل تشغيل، ولو كان `create function` خاماً لفشل التشغيل
+ * الثاني بـ`already exists`)، وأنه **يمنح دور التطبيق حق التنفيذ** (وإلا
+ * حمّله المالك بنجاح ثم فشلت الحزمة بـ`permission denied for function`).
+ */
+describe("000_helpers.sql", () => {
+  const text = readFileSync(join(testsDir, "000_helpers.sql"), "utf8");
+  const code = text
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*--/.test(l))
+    .join("\n");
+
+  it("ليس ملف اختبار — لا plan() ولا finish()", () => {
+    expect(/\bplan\s*\(/.test(code)).toBe(false);
+    expect(/\bfinish\s*\(/.test(code)).toBe(false);
+  });
+
+  it("قابل لإعادة التطبيق — كل تعريف بـcreate or replace لا create خام", () => {
+    const definitions = code.match(/\bcreate\b[\s\S]*?\bfunction\b/gi) ?? [];
+    expect(definitions.length).toBeGreaterThan(0);
+    for (const d of definitions) expect(d).toMatch(/create\s+or\s+replace\s+function/i);
+  });
+
+  it("يُعرّف الدالتين اللتين تنادِيهما كل ملفات الحزمة", () => {
+    expect(code).toMatch(/function\s+test_as_ops\s*\(/);
+    expect(code).toMatch(/function\s+test_as\s*\(/);
+  });
+
+  it("يمنح دور التطبيق حق تنفيذهما — التحميل بالمالك وحده لا يكفي", () => {
+    expect(code).toMatch(/grant\s+execute\s+on\s+function\s+test_as_ops\s*\(\s*\)\s+to\s+foumn_app/i);
+    expect(code).toMatch(/grant\s+execute\s+on\s+function\s+test_as\s*\([^)]*\)\s+to\s+foumn_app/i);
+  });
+
+  /** العقد الحقيقي على المجلد الحقيقي، لا على قائمة أسماء مُختلَقة. */
+  it("يراه المرفاع مساعداً لا اختباراً", () => {
+    const names = readdirSync(testsDir);
+    expect(selectHelperFiles(names)).toContain("000_helpers.sql");
+    expect(selectTestFiles(names)).not.toContain("000_helpers.sql");
+  });
+
+  /**
+   * التحميل خطوة لها مستفيد فعلي، لا طقس: ملفات في الحزمة تنادي هذه الدوال،
+   * وبدونها تفشل بـ`function test_as_ops() does not exist`.
+   *
+   * «بعض» لا «كل» عن قصد: ملف اختبار قد لا يحتاج سياق دور (تحصين دالة مثلاً)،
+   * وتأكيد «كل ملف ينادي المساعدات» يجعل هذا الاختبار يكسر كلما أُضيف ملف
+   * مشروع — حارس يصيح على الصحيح لا حارس.
+   */
+  it("في الحزمة ملفات تنادي المساعدات فعلاً — فتحميلها ليس خطوة بلا مستفيد", () => {
+    const callers = selectTestFiles(readdirSync(testsDir)).filter((f) =>
+      /\btest_as(_ops)?\s*\(/.test(readFileSync(join(testsDir, f), "utf8")),
+    );
+    expect(callers.length).toBeGreaterThan(0);
   });
 });
