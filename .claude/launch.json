@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "landing-prod",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["exec", "--workspace=@foumn/landing", "--", "next", "start", "-p", "3011"],
+      "port": 3011
+    },
+    {
+      "name": "landing-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["exec", "--workspace=@foumn/landing", "--", "next", "dev", "-p", "3011"],
+      "port": 3011
+    }
+  ]
+}
