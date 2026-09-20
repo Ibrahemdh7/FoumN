@@ -24,7 +24,6 @@ import {
   partnerSlots,
   partners,
   plans,
-  priceBook,
   properties,
   workers,
 } from "./schema";
@@ -160,6 +159,12 @@ async function main() {
   });
 
   // ── kits ─────────────────────────────────────────────────────────────
+  // ⟨price-02⟩ `priceHalalas` هنا هو **المصدر الوحيد** لسعر الحقيبة في
+  // الفاتورة: `fn_price_turnover_task` (sql/030) تقرأه عبر
+  // `properties.defaultKitId`، لا من `price_book`. ولهذا فرق الرقمين تحت
+  // (2500 للاستوديو · 4500 للعائلية) يظهر فعلاً في سعر كل دوران — وكان
+  // يضيع حين كان السعر يُقرأ من `price_book` بقيمة واحدة لكل الأنواع:
+  // نقص 20.00 ر.س في كل دوران على «بيت العائلة - قربان» (3br) أدناه.
   const [kitStudio, kitFamily] = await withOps(ACTOR, async (tx) =>
     tx
       .insert(kits)
@@ -185,17 +190,69 @@ async function main() {
   });
 
   // ── pricing reference data ──────────────────────────────────────────
+  // ⟨price-02⟩ بنية الجدول بعد حسم الدلالة: **صفّ واحد لكل نوع وحدة، ولا
+  // صفّ عام إطلاقاً**. كل صفّ يحمل سعر الأساس `paygPriceHalalas` ورسومه
+  // كاملةً، و`fn_price_turnover_task` (sql/030) تقرأ صفّ نوع الوحدة وحده.
+  // كان هنا صفّ عام (`unitType` غير مضبوط ⇒ null) يحمل الرسوم المشتركة: وهو
+  // ما لا يقرأه أحد بعد أن صار لكل نوع صفّه — فكل تعديل عليه كان يضيع بصمت.
+  // `sql/030` يحذف الصفّ العام على أي قاعدة قائمة بعد ترحيل رسومه؛ وهذا
+  // الملف لا يُعيد إنشاءه. تعديل رسم الاستعجال = أربعة تعديلات، تُطبَّق.
+  //
+  // ⚠️ `kitPriceHalalas` أدناه **لا يُقرأ في التسعير**: مصدر سعر الحقيبة
+  // الوحيد هو `kits.priceHalalas` عبر `properties.defaultKitId` (سطر kits
+  // أعلاه: «حقيبة عائلية» لنوع 3br بـ4500 هللة). يُكتب هنا فقط ليطابق ما
+  // يزرعه `sql/030` على النسخة الحيّة — بند مفتوح: إسقاط العمود.
+  //
+  // الأسعار كلّها integer بالهللة و**شاملة ضريبة 15٪** (الثابت رقم 3): لا
+  // تُضاف ضريبة فوقها لاحقاً، بل تُستخرَج من داخلها عند الفوترة.
+  const FEES = {
+    kitPriceHalalas: 2500,
+    urgentFeeHalalas: 3000,
+    seasonPct: "0",
+    cancellationLadder: [
+      { hoursBefore: 24, feePct: 0 },
+      { hoursBefore: 6, feePct: 50 },
+      { hoursBefore: 0, feePct: 100 },
+    ],
+  } as const;
+
+  // سعر أساس الدفع-عند-الطلب لكل نوع وحدة. مرساة الاستوديو 7000 هللة
+  // (70.00 ر.س) تطابق `plans.payg_price_halalas` أدناه ويثبّتها عقد
+  // `openspec/changes/0003-runtime-integrity/specs/billing-and-vat/spec.md`
+  // نصّاً، وما فوقها سلّم متصاعد بحجم الوحدة.
+  // ⚠️ `docs/product/02-pricing.md` يذكر سلّماً أدنى (49/59/75 ر.س) وهو
+  // مُعلَّم فيه صراحةً كتقدير ما-قبل-الأسبوع-صفر يُراجَع بعد W0؛ العقد أعلى
+  // منه مرتبةً، فهذه الأرقام هي المعتمدة حتى يُحسم التسعير.
+  const PAYG_BY_UNIT_TYPE = [
+    { unitType: "studio", paygPriceHalalas: 7000 }, // 70.00 ر.س
+    { unitType: "1br", paygPriceHalalas: 8000 }, //  80.00 ر.س
+    { unitType: "2br", paygPriceHalalas: 9000 }, //  90.00 ر.س
+    { unitType: "3br", paygPriceHalalas: 11000 }, // 110.00 ر.س
+  ] as const;
+
   await withOps(ACTOR, async (tx) => {
-    await tx.insert(priceBook).values({
-      kitPriceHalalas: 2500,
-      urgentFeeHalalas: 3000,
-      seasonPct: "0",
-      cancellationLadder: [
-        { hoursBefore: 24, feePct: 0 },
-        { hoursBefore: 6, feePct: 50 },
-        { hoursBefore: 0, feePct: 100 },
-      ],
-    });
+    // ⚠️ إدراج مشروط لا مطلق: `sql/030` يزرع هذه الصفوف نفسها على النسخة
+    // الحيّة (المُسعِّر يرفض التسعير بدونها، والبذر لا يُعاد تشغيله على نسخة
+    // مأهولة)، فبذرٌ غير مشروط هنا يُنتج صفّين لكل نوع وحدة على قاعدة
+    // طُبّقت عليها الهجرات أولاً — وهو ترتيب رأس هذا الملف نفسه.
+    for (const row of PAYG_BY_UNIT_TYPE) {
+      await tx.execute(sql`
+        insert into price_book (
+          unit_type, payg_price_halalas, kit_price_halalas, urgent_fee_halalas,
+          season_pct, cancellation_ladder
+        )
+        select ${row.unitType}::unit_type, ${row.paygPriceHalalas},
+               ${FEES.kitPriceHalalas}, ${FEES.urgentFeeHalalas},
+               ${FEES.seasonPct}::numeric,
+               ${JSON.stringify(FEES.cancellationLadder)}::jsonb
+        where not exists (
+          select 1 from price_book pb
+          where pb.unit_type = ${row.unitType}::unit_type
+            and pb.payg_price_halalas is not null
+        )
+      `);
+    }
+
     await tx.insert(plans).values({
       name: "باقة استوديو",
       unitType: "studio",

@@ -9,6 +9,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -78,11 +79,54 @@ export const turnoverTasks = pgTable(
     index("turnover_tasks_assigned_worker_id_idx").on(t.assignedWorkerId),
     index("turnover_tasks_status_idx").on(t.status),
     index("turnover_tasks_window_start_idx").on(t.windowStart),
-    // One live (non-cancelled) task per booking — the turnover engine must
-    // never create a duplicate for the same booking across re-syncs.
-    index("turnover_tasks_booking_unique_live_idx")
+    // ⟨task-01⟩ One LIVE ROOT task per booking — a real unique constraint,
+    // not a name that claims to be one.
+    //
+    // The predecessor here was `turnover_tasks_booking_unique_live_idx`: a
+    // plain `index()` despite "unique" in its name, while
+    // `fn_recompute_task_for_booking` (sql/030) leans on it as a guarantee.
+    // That function's check —
+    //   select ... from turnover_tasks
+    //    where booking_id = $1 and status <> 'cancelled' limit 1
+    // — is a read that takes no lock and precedes the insert, so two
+    // concurrent iCal syncs of the same booking both see "no task yet" and
+    // both insert. Only the index can serialize them.
+    //
+    // Predicate, term by term:
+    //   • `status <> 'cancelled'` — the *exact* liveness test
+    //     fn_recompute_task_for_booking already applies, so the index and
+    //     the code agree by construction. `cancelled` is the only member of
+    //     task_status that unwinds a task (CLAUDE.md state machine); every
+    //     other one — the terminal `verified`/`billed` just as much as the
+    //     side states `escalated`/`disputed` — still stands for a real task
+    //     for that checkout, and a second one would be a second charge.
+    //     Narrowing this further would reopen the gap between the code's
+    //     check and the constraint that is being closed here.
+    //   • `parent_task_id IS NULL` — uniqueness is over ROOT tasks.
+    //     fn_resolve_dispute (sql/020, 'reclean' branch) spawns a child
+    //     task carrying its PARENT's booking_id while the parent sits at
+    //     `verified`, i.e. live. Without this term the unique index would
+    //     reject the spec's own re-clean path ("a task of kind `reclean` is
+    //     created as a child of the disputed task (`parent_task_id` set)",
+    //     openspec/specs/turnover-generation/spec.md). So: one
+    //     turnover-engine task per booking, plus any number of child
+    //     re-cleans hanging off it.
+    //   • `booking_id IS NOT NULL` — `manual` tasks carry no booking. NULLs
+    //     never collide in a unique index anyway, so this term only keeps
+    //     the index small; it changes no guarantee.
+    //
+    // Migration: deliberately NOT `.concurrently()` — drizzle-kit push runs
+    // its DDL inside a transaction and `CREATE INDEX CONCURRENTLY` is
+    // rejected there (SQLSTATE 25001). Creation fails outright if a booking
+    // already carries two live root tasks, so check first:
+    //   select booking_id from turnover_tasks
+    //    where booking_id is not null and parent_task_id is null
+    //      and status <> 'cancelled'
+    //    group by booking_id having count(*) > 1;
+    // tests/pgtap/042_booking_uniqueness.sql asserts that set is empty.
+    uniqueIndex("turnover_tasks_booking_live_uq")
       .on(t.bookingId)
-      .where(sql`booking_id IS NOT NULL AND status <> 'cancelled'`),
+      .where(sql`booking_id IS NOT NULL AND parent_task_id IS NULL AND status <> 'cancelled'`),
     check("turnover_tasks_window_order", sql`window_end > window_start`),
     check("turnover_tasks_prices_nonneg", sql`price_base_halalas >= 0 AND price_kit_halalas >= 0 AND price_urgent_fee_halalas >= 0 AND price_total_halalas >= 0`),
     check("turnover_tasks_partner_share_range", sql`partner_share_pct >= 0 AND partner_share_pct <= 100`),

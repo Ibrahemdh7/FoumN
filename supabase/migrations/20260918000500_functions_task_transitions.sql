@@ -434,8 +434,6 @@ declare
   v_invoice_id uuid;
   v_invoice_status invoice_status;
   v_billed_halalas integer;
-  v_derived_total integer;
-  v_derived_vat integer;
   v_restated boolean := false;
 begin
   perform fn_require_role(array['ops']);
@@ -507,29 +505,13 @@ begin
     -- بإشعار دائن مستقل، لا بتعديل المستند الصادر). أما المسوّدة فتُعاد
     -- مجاميعها بالاشتقاق من مجموع الأسطر + التسويات.
     if v_invoice_status = 'draft' then
-      select coalesce(sum(amount_halalas), 0)::integer into v_derived_total
-      from (
-        select amount_halalas from invoice_lines where invoice_id = v_invoice_id
-        union all
-        select amount_halalas from price_adjustments where invoice_id = v_invoice_id
-      ) s;
-
-      if v_derived_total < 0 then
-        raise exception
-          'credits on invoice % would drive its total negative (%)', v_invoice_id, v_derived_total
-          using errcode = '22023';
-      end if;
-
-      -- الأسعار شاملة الضريبة: الضريبة تُستخرَج من الداخل (× 15 ÷ 115)،
-      -- لا تُضاف فوق المبلغ. نفس صيغة sql/040.
-      v_derived_vat := round(v_derived_total * 15.0 / 115.0);
-
-      update invoices
-      set total_halalas = v_derived_total,
-          vat_amount_halalas = v_derived_vat,
-          subtotal_halalas = v_derived_total - v_derived_vat
-      where id = v_invoice_id;
-
+      -- مصدر وحيد لاشتقاق المجاميع: fn_rederive_invoice_totals في sql/040.
+      -- كانت هنا نسخة مضمّنة من الصيغة نفسها — ونسختان من حساب مالي تتباعدان
+      -- بصمت عند أول تعديل يُطبَّق على إحداهما (نفس صنف الانحراف الذي جعل
+      -- supabase/migrations/ البائد خطراً). التوحيد مطلوب صراحةً في مراجعة W3.
+      -- القفل أعلاه (for update) يبقى: مطلوب قبل قرار الحالة، والدالة تقفل
+      -- مرة أخرى بلا ضرر — نفس القفل داخل نفس المعاملة.
+      perform fn_rederive_invoice_totals(v_invoice_id);
       v_restated := true;
     end if;
   end if;

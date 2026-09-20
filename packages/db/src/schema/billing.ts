@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -73,17 +74,48 @@ export const subscriptions = pgTable(
 );
 
 /**
- * price_book — versioned pricing inputs (kit price, urgent fee, seasonal
- * multiplier, cancellation ladder) that turnover_tasks pins from at
- * creation time. Spec: "price_book: kit prices, urgent_fee, season_pct,
- * cancellation ladder, valid_from".
+ * price_book — versioned pricing inputs (pay-as-you-go base price, kit
+ * price, urgent fee, seasonal multiplier, cancellation ladder) that
+ * turnover_tasks pins from at creation time. Spec: "price_book: kit
+ * prices, urgent_fee, season_pct, cancellation ladder, valid_from".
+ *
+ * ⟨price-01⟩ Until 0003-runtime-integrity this table carried **no base
+ * price at all**: a single `unit_type is null` row with a kit price and an
+ * urgent fee. `fn_price_turnover_task` (sql/030) therefore used
+ * `urgent_fee_halalas` as the base, so every unpriced unit type billed the
+ * same 30.00 SAR and a short-notice task paid that surcharge twice
+ * (30.00 base + 30.00 urgent + 25.00 kit = 85.00 instead of 125.00).
+ * `payg_price_halalas` is that missing source.
  */
 export const priceBook = pgTable(
   "price_book",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Null = default book entry applying to every unit type. */
+    /**
+     * Null = the default book row: fees only (kit, urgent, season,
+     * cancellation ladder), applying to every unit type that has no row of
+     * its own. A base price may never live on it — see
+     * `price_book_payg_requires_unit_type`.
+     */
     unitType: unitTypeEnum("unit_type"),
+    /**
+     * Pay-as-you-go base price of one turnover for this unit type, in
+     * VAT-inclusive halalas — the price a unit with no active monthly plan
+     * is charged before the kit and the urgency surcharge.
+     *
+     * Nullable on purpose, for two reasons:
+     *   1. `price_book` already holds rows on the live instance, so a
+     *      NOT NULL column without a default could not be added at all;
+     *      and inventing a default here would silently price every unit
+     *      type the same — the very bug this column exists to end.
+     *   2. The `unit_type is null` default row genuinely has no base
+     *      price: a base price is per unit type by definition.
+     *
+     * A null (or missing) row is never treated as 0 — `fn_price_turnover_task`
+     * raises and names the unit type instead (spec billing-and-vat:
+     * "Pricing fails loudly when no published rate matches").
+     */
+    paygPriceHalalas: integer("payg_price_halalas"),
     kitPriceHalalas: integer("kit_price_halalas").notNull().default(0),
     urgentFeeHalalas: integer("urgent_fee_halalas").notNull().default(0),
     /** Seasonal multiplier as a percent added on top of base, e.g. 20.00 = +20%. */
@@ -96,6 +128,23 @@ export const priceBook = pgTable(
   (t) => [
     index("price_book_unit_type_valid_from_idx").on(t.unitType, t.validFrom),
     check("price_book_prices_nonneg", sql`kit_price_halalas >= 0 AND urgent_fee_halalas >= 0`),
+    /**
+     * 0 is not a price. A zero base would bill a real turnover for free and
+     * pass every "is it set?" check — louder to reject it at the column.
+     */
+    check(
+      "price_book_payg_price_positive",
+      sql`payg_price_halalas is null or payg_price_halalas > 0`,
+    ),
+    /**
+     * A base price only means something attached to a unit type. Allowing
+     * one on the `unit_type is null` default row would recreate the old
+     * "one price for all four unit types" behaviour through the back door.
+     */
+    check(
+      "price_book_payg_requires_unit_type",
+      sql`payg_price_halalas is null or unit_type is not null`,
+    ),
   ],
 );
 
@@ -127,6 +176,47 @@ export const invoices = pgTable(
   (t) => [
     unique("invoices_seq_uq").on(t.seq),
     index("invoices_org_id_idx").on(t.orgId),
+    /**
+     * ⟨bill-02⟩ ⟨w3-01⟩ ⟨w3-04⟩ One **effective** invoice per (org, period).
+     *
+     * Declared here as well as in `sql/040_triggers_inventory_and_billing.sql`,
+     * and that duplication is the point: 040 is the migration path that runs
+     * against the live instance, but an index the Drizzle schema cannot see is
+     * an index the next `drizzle-kit push`/`generate` **drops**, because it
+     * reads the schema as the whole truth and treats anything else as drift to
+     * be removed. Leaving it out of here was a silent countdown to the double
+     * billing this index exists to stop. Any change to one is a change to both
+     * in the same commit — same name, same columns, same predicate.
+     *
+     * Why **partial** rather than a plain `unique(...)` constraint: a
+     * unconditional key makes voiding an invoice and re-issuing one for the
+     * same period structurally impossible forever. A voided invoice is never
+     * deleted — its `seq` is part of the unbroken tax-document sequence — so
+     * it would sit on the key and block every replacement, and void-then-
+     * re-issue is an ordinary business path (wrong period, wrong host, a fix
+     * before payment), not an edge case.
+     *
+     * The six `invoice_status` values (see `./enums.ts`) answer one question:
+     * does this row represent a live monetary claim on the host for this
+     * period? `draft` (the open container the week's lines accumulate in),
+     * `issued`, `partially_paid`, `paid` and `overdue` all do — payment state
+     * describes settlement, not existence, so a second invoice beside any of
+     * them is a second claim for one turnover. Only `void` does not: voiding
+     * negates the claim entirely and leaves the row as record alone.
+     *
+     * Hence `status <> 'void'` — written as an exclusion rather than a list of
+     * the five, so that any status added later defaults to **reserving** the
+     * period (the safe direction for money) while 040's enum guard halts the
+     * migration until that choice is made explicitly.
+     *
+     * A drizzle-kit constraint note: `unique()` emits a UNIQUE CONSTRAINT,
+     * which Postgres cannot make partial. `uniqueIndex().where()` emits a
+     * partial UNIQUE INDEX, which is what 040 creates and what the live
+     * instance carries.
+     */
+    uniqueIndex("invoices_org_period_uq")
+      .on(t.orgId, t.periodStart, t.periodEnd)
+      .where(sql`status <> 'void'`),
     check("invoices_period_order", sql`period_end >= period_start`),
     check(
       "invoices_amounts_nonneg",
@@ -152,7 +242,37 @@ export const invoiceLines = pgTable(
   },
   (t) => [
     index("invoice_lines_invoice_id_idx").on(t.invoiceId),
+    /**
+     * Subsumed by `invoice_lines_task_uq` below (a unique index on the same
+     * single column serves every lookup this one did). Kept because it exists
+     * on the live instance and this file's job is to match reality exactly —
+     * dropping it is a separate, deliberate change, not a side effect of
+     * declaring the constraint.
+     */
     index("invoice_lines_task_id_idx").on(t.taskId),
+    /**
+     * ⟨bill-01⟩ ⟨w3-04⟩ One invoice line per task, ever — enforced by the
+     * database, not by code discipline. The supported `verified → disputed →
+     * verified` path used to append a **second** line for the same task and
+     * bill the host twice for one turnover.
+     *
+     * Declared here as well as in `sql/040_triggers_inventory_and_billing.sql`
+     * for the same reason as `invoices_org_period_uq`: what the Drizzle schema
+     * does not see, the next `drizzle-kit push`/`generate` drops.
+     *
+     * `task_id` is nullable (a subscription line has no task) and Postgres
+     * treats every NULL as distinct, so subscription lines never collide.
+     *
+     * Deliberately **not** partial, unlike `invoices_org_period_uq`: "one
+     * turnover, one charge" is a rule about the task, not about the document.
+     * Re-issuing a voided invoice **moves** the task's existing line to the
+     * new document rather than creating a second one, so this key stays
+     * satisfied. Making it conditional on invoice status would re-open exactly
+     * the double billing it closes — and could not be written anyway, since an
+     * index predicate cannot read another table and the status lives on
+     * `invoices`.
+     */
+    uniqueIndex("invoice_lines_task_uq").on(t.taskId),
     check("invoice_lines_quantity_positive", sql`quantity > 0`),
   ],
 );
