@@ -47,6 +47,29 @@
 --   ⟨w4fix-03⟩ (طفيف) كنس المستنفِد صار يقفل بـ`for update skip locked` مثل
 --      الالتقاط، فلا يتزاحم تشغيلان متداخلان على الصفوف نفسها.
 --
+-- ─── ⟨fnw-01⟩ لماذا لم يعد أيٌّ من دوالّ هذا الملف يمسّ `app.fn_write` ───
+-- كانت الدوالّ الثلاث (`fn_claim_notifications` ·
+-- `fn_mark_notification_sent` · `fn_mark_notification_failed`) تبدأ بـ
+-- `perform set_config('app.fn_write', 'on', true)`. وهذا العلم ليس «إذن
+-- كتابة» عامّاً: وظيفته الوحيدة أن يُمرّر حرّاس الأعمدة في
+-- `010_rls_policies.sql` (`partners.score/type/org_id/cr_number` ·
+-- `workers.partner_id/user_id/active` · `turnover_tasks.status/price_*`).
+-- ولا دالّة هنا تكتب أيّاً من تلك الجداول — كلّها تكتب `notifications` وحده،
+-- ولا حارس عليه إطلاقاً، وهي `security definer` مملوكة لدور الهجرة فتتجاوز
+-- RLS بالملكية أصلاً (ولا `force row level security` على الجدول).
+--
+-- فكان العلم هنا امتيازاً بلا مقابل، وثمنه فادح: `set_config(..., true)`
+-- محليّ **بالمعاملة**، و`withRole()` يفتح معاملة واحدة لكل طلب — فتفريغُ
+-- طابورٍ واحد كان يُطفئ حارسَي 010 لبقيّة الطلب. أي أن أبعد ملفات الحزمة عن
+-- `partners` كان أحد أبواب ⟨ptn-07⟩ و⟨wrk-08⟩.
+--
+-- والآلية الجديدة تجعل السؤال بلا معنى أصلاً: لم يعد هناك علم منطقي يُرفع،
+-- بل **تصريح كتابة لصفٍّ واحد** (`fn_grant_row_write('<جدول>', <معرّف>)`)
+-- يُكتب في السطر الملاصق لكتابة محروسة ويستهلكه الحارس لحظة قبوله. فمن لا
+-- يكتب عموداً محروساً لا يجد ما يمنحه أصلاً — كدوالّ هذا الملف. القاعدة
+-- مفروضة آلياً في `tests/pgtap/060_fn_write_scope.sql`: لا `set_config` على
+-- `app.fn_write` في جسم أيّ دالة، ولا منح في دوالّ الطابور الثلاث.
+--
 -- ⚠️ لماذا لا شيء هنا يمرّ بـ Asia/Riyadh (packages/core/src/time/):
 --   كل حساب في هذا الملف هو **مدّة منقضية** على `timestamptz`
 --   (`claimed_at <= now() - <interval>`)، والمقارنة على timestamptz مطلقة
@@ -210,7 +233,6 @@ declare
   v_max integer := fn_outbox_max_attempts();
 begin
   perform fn_require_role(array['ops']);
-  perform set_config('app.fn_write', 'on', true);
 
   -- ① الكنس. لا يكفي **استثناء** المستنفِد من الالتقاط: صفّ يبقى `pending`
   --    إلى الأبد يتراكم في الطابور، ولوحة تعدّ `pending` تراه عملاً معلّقاً
@@ -335,7 +357,6 @@ declare
   v_rows   integer;
 begin
   perform fn_require_role(array['ops']);
-  perform set_config('app.fn_write', 'on', true);
 
   -- الوجود حقيقة تُفحص لا تُفترض. والقفل يمنع تقرير إخفاق متزامن من التسلّل
   -- بين القراءة والكتابة.
@@ -393,7 +414,6 @@ declare
   v_next notification_status;
 begin
   perform fn_require_role(array['ops']);
-  perform set_config('app.fn_write', 'on', true);
 
   select * into v_row from notifications where id = p_id for update;
   -- ⟨w4fix-04⟩ الوسيط `p_id` كان **ناقصاً** بعد نصّ التنسيق: `raise` بعلامة

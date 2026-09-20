@@ -66,6 +66,125 @@
 -- Applying 010 by itself now leaves the app role with no new privilege at
 -- all — the safe direction to fail in.
 
+-- ══════════════════════════════════════════════════════════════════════
+-- ⟨fnw-01⟩ تصريح الكتابة: مفتاحٌ لصفٍّ واحد، يُصرف مرّة واحدة
+-- ══════════════════════════════════════════════════════════════════════
+-- ثلاثة مشغّلات في هذا الملف تحرس أعمدةً لا يكتبها صاحبُها بنفسه:
+--   · partners.score / type / org_id / cr_number          ⟨ptn-07⟩
+--   · workers.partner_id / user_id / active               ⟨wrk-08⟩
+--   · turnover_tasks.status / price_* / partner_share_pct
+-- ولأن **النظام** (دوالّ 020 و030) هو من يكتبها، لزم بابٌ يمرّ منه النظام
+-- وحده. كان الباب علماً منطقياً:
+--
+--     perform set_config('app.fn_write', 'on', true);   -- في جسم الدالة
+--     ...
+--     if current_setting('app.fn_write', true) = 'on' then return new; end if;
+--
+-- وفيه عطبٌ قاتل: `set_config(..., true)` محليٌّ **بالمعاملة** لا بالجملة،
+-- ولم يكن في المستودع موضعٌ واحد يُعيده إلى 'off'. و`withRole()` في
+-- `src/client.ts` يفتح **معاملة واحدة لكل طلب**، فأوّل RPC في الطلب يفتح
+-- الباب ويتركه مفتوحاً إلى آخر الطلب:
+--
+--     select fn_accept_offer(...);            -- يرفع العلم
+--     update partners set score = 100 ...;    -- الحارس يرى 'on' ⇒ يمرّ
+--
+-- أي أن ⟨ptn-07⟩ و⟨wrk-08⟩ — اللتين أُغلقتا في W2 — كانتا مفتوحتين من هذا
+-- الباب لكل طلبٍ نادى RPC واحدة قبلهما.
+--
+-- ── لماذا لا «شرط SET على تعريف الدالة» (فيموت العلم بخروجها) ──────────
+-- جُرّب وقيس على النسخة الحيّة عند كرانل فرُفض: الدور ليس superuser، و
+--   create function … set app.fn_write='on'   ⇒ permission denied to set parameter
+--   alter database  … set app.fn_write='off'  ⇒ permission denied to set parameter
+--   grant set on parameter app.fn_write …     ⇒ permission denied for parameter
+-- فـ`set_config(..., true)` هي الآلية **الوحيدة** المتاحة لنا، وعليها بُني
+-- ما يلي (LESSONS.md · ⟨fnw-01⟩).
+--
+-- ── الآلية: العلم لم يعد منطقياً، بل تصريحاً يحمل هويّة ما يُسمح به ─────
+-- قيمته `'<الجدول>:<معرّف الصفّ>'`، وله خاصّتان تُغنيان عن انضباط الكاتب:
+--
+--   ١. **لا يتّسع.** يذكر الجدول والصفّ. فتصريحٌ منحته RPC للمهمة T لا
+--      يمرّر كتابةً على `partners` ولا على `workers` ولا على مهمّة أخرى.
+--      ولا دالّة واحدة في المستودع تمنح تصريحاً على `partners` أو
+--      `workers` (مفروضٌ في tests/pgtap/060_fn_write_scope.sql)، فبابهما
+--      ليس مغلقاً بل **غير موجود**.
+--   ٢. **لا يعمّر.** `fn_claim_row_write` تستهلكه لحظة قبوله. فلا «إعادة
+--      إلى off قبل كل return» في ٢١ موضعاً مضروبةً في عدد المخارج —
+--      لا شيء يُعاد، فلا شيء يُنسى. عمر التصريح = سطر المنح، ثمّ الكتابة
+--      التي تليه مباشرةً، وانتهى.
+--
+-- والخاصّتان مستقلّتان عمداً: لو أخفق الاستهلاك (كتابة لم تقع أصلاً) لبقي
+-- تصريحٌ **لا يطابق إلا صفّه**؛ ولو وُسّع النطاق يوماً لظلّ الاستهلاك
+-- يقصره على كتابة واحدة. إغلاق ⟨ptn-07⟩ صحيحٌ بأيٍّ منهما وحده.
+--
+-- ⚠️ حدٌّ معروف يُقال صراحةً: `app.fn_write` مُعامل مخصّص (placeholder)
+-- يضبطه أيّ دور بـ`set_config`، فهو ليس حصيناً أمام من ينفّذ SQL حرّاً
+-- بدور `foumn_app`. وهذا ليس تنازلاً جديداً: `app.role` نفسه GUC، ومن
+-- يستطيع ضبطه يضبط `'ops'` فيتجاوز **كل** سياسة في هذا الملف. نموذج
+-- الأمان كلّه يقوم على أن العميل لا يحقن SQL؛ وما يحرسه هذا التصميم هو
+-- ما كُسر فعلاً: **تسرّب الإذن بين جملتين مشروعتين في معاملة واحدة**.
+-- وسحب EXECUTE أدناه يُخرج المنح من سطح ما يستدعيه كود المسارات، فلا
+-- يُفتح الباب سهواً من كاتب مسارٍ لا يعرف ثمن العلم.
+--
+-- ⚠️ القاعدة للكاتب القادم: كل UPDATE على جدولٍ محروس داخل دالة SECURITY
+-- DEFINER يسبقه **سطرٌ واحد ملاصقٌ له**:
+--     perform fn_grant_row_write('turnover_tasks', v_id);
+--     update turnover_tasks set ... where id = v_id;
+-- لا سطر بينهما، ولا سطر بعدهما. والإدراج (INSERT) لا يحتاج شيئاً:
+-- الحرّاس الثلاثة `before update` ولا يرون الإدراج.
+create or replace function fn_grant_row_write(p_table text, p_row_id uuid)
+returns void
+language plpgsql
+set search_path = pg_catalog, pg_temp
+as $$
+begin
+  -- فشلٌ بصوت: تصريحٌ بلا هويّة كاملة هو العلم القديم من جديد.
+  if p_table is null or p_row_id is null then
+    raise exception
+      'fn_grant_row_write requires both a table name and a row id (got %, %)', p_table, p_row_id
+      using errcode = '22023';
+  end if;
+
+  perform set_config('app.fn_write', p_table || ':' || p_row_id::text, true);
+end;
+$$;
+
+-- المنح خارج سطح التطبيق: الدوالّ المستفيدة SECURITY DEFINER مملوكة لمالك
+-- المخطّط، وفحص صلاحية التنفيذ داخلها يقع على **المالك** لا على
+-- `foumn_app` — فتُنادى من داخلها ولا تُنادى من مسارٍ ولا من جلسة تطبيق.
+revoke execute on function fn_grant_row_write(text, uuid) from public;
+
+-- المقابل: صرف التصريح. يُعيد true مرّة واحدة لكل منح ويمحوه في طريقه،
+-- فالكتابة الثانية — وهي كتابة المهاجم في سيناريو ⟨ptn-07⟩ — تجد الباب
+-- مغلقاً. وأيّ قيمة أخرى (فارغة، أو 'on' الموروثة، أو تصريح صفٍّ آخر)
+-- تُعامَل معاملةً واحدة: رفض.
+--
+-- و EXECUTE عليها يبقى للعموم **عمداً**: الحرّاس الثلاثة مشغّلات
+-- SECURITY INVOKER تعمل بدور المُستدعي (`foumn_app` اليوم، وربما
+-- `authenticated` عبر PostgREST غداً)، فسحبه منهم يجعل كل UPDATE على جدول
+-- محروس يموت بـ«permission denied for function» بدل رسالة الحارس. وهي
+-- غير مؤذية: لا تصنع تصريحاً بل تمحوه — أقصى ما يبلغه مهاجمٌ بها أن
+-- يُبطل تصريح نفسه.
+create or replace function fn_claim_row_write(p_table text, p_row_id uuid)
+returns boolean
+language plpgsql
+set search_path = pg_catalog, pg_temp
+as $$
+begin
+  if coalesce(current_setting('app.fn_write', true), '')
+     is distinct from (p_table || ':' || p_row_id::text) then
+    return false;
+  end if;
+
+  perform set_config('app.fn_write', '', true);
+  return true;
+end;
+$$;
+
+comment on function fn_grant_row_write(text, uuid) is
+  '⟨fnw-01⟩ يمنح تصريح كتابة لصفٍّ واحد بعينه (الجدول + المعرّف) يُصرف مرّة واحدة: يُنادى من داخل دوالّ SECURITY DEFINER في sql/020 و sql/030 في السطر الملاصق لـUPDATE على جدول محروس، ولا شيء بعده. EXECUTE مسحوب من PUBLIC.';
+comment on function fn_claim_row_write(text, uuid) is
+  '⟨fnw-01⟩ يصرف تصريح الكتابة ويستهلكه: true مرّة واحدة لكل منح مطابق للجدول والصفّ، وfalse لأي قيمة أخرى. يناديه كل حارس أعمدة في هذا الملف قبل أي فحص آخر.';
+
 -- ── organizations ────────────────────────────────────────────────────────
 alter table organizations enable row level security;
 
@@ -138,14 +257,27 @@ create policy partners_partner_update on partners
   for update using (current_app_role() = 'partner_admin' and id = current_app_org())
   with check (current_app_role() = 'partner_admin' and id = current_app_org());
 
+-- ⟨fnw-01⟩ `set search_path` على حارسٍ SECURITY INVOKER ليس تجميلاً: بدونه
+-- يُبحث عن `current_app_role()` و`fn_claim_row_write()` في مسار الجلسة،
+-- و`foumn_app` يملك إنشاء جداول ودوالّ في `pg_temp` — فمن يضع `pg_temp`
+-- أوّلاً يزرع نسخةً من الحارس تعيد ما يشاء. المسار هنا ثابت و`pg_temp`
+-- آخره. (نفس ⟨rev-06⟩ في sql/021 و sql/030.)
 create or replace function fn_guard_partners_self_managed_columns() returns trigger
-language plpgsql as $$
+language plpgsql
+set search_path = pg_catalog, public, pg_temp
+as $$
 begin
-  -- Only self-service edits are constrained. ops keeps its manual override,
-  -- and a transition/scoring function that has set app.fn_write is the
-  -- system computation the spec allows to move these values.
-  if current_app_role() is distinct from 'partner_admin'
-     or coalesce(current_setting('app.fn_write', true), '') = 'on' then
+  -- ① تصريح النظام لهذا الصفّ بعينه — ويُصرف **أوّلاً ومهما كان الدور**،
+  --    فلا يبقى معلّقاً في المعاملة لكتابةٍ لاحقة. ولا دالّة في المستودع
+  --    تمنح تصريحاً على `partners` اليوم، فهذا الفرع مغلقٌ فعليّاً: هو
+  --    الباب الذي سيمرّ منه حاسب درجة الموثوقية حين يُكتب، لا باب مفتوح
+  --    ينتظر من يستعمله ⟨ptn-07⟩.
+  if fn_claim_row_write('partners', new.id) then
+    return new;
+  end if;
+
+  -- ② التحرير الذاتي وحده مُقيَّد؛ ops يحتفظ بتجاوزه اليدوي.
+  if current_app_role() is distinct from 'partner_admin' then
     return new;
   end if;
 
@@ -226,11 +358,19 @@ create policy workers_worker_update_self on workers
   for update using (current_app_role() = 'worker' and id = current_app_org())
   with check (current_app_role() = 'worker' and id = current_app_org());
 
+-- ⟨fnw-01⟩ نفس ترتيب حارس `partners` أعلاه وبنفس السبب: التصريح يُصرف
+-- أوّلاً (ولا دالّة تمنح تصريحاً على `workers`)، ثم الدور. و`set search_path`
+-- يمنع اختطاف `fn_claim_row_write` من `pg_temp`.
 create or replace function fn_guard_workers_self_managed_columns() returns trigger
-language plpgsql as $$
+language plpgsql
+set search_path = pg_catalog, public, pg_temp
+as $$
 begin
-  if current_app_role() is distinct from 'worker'
-     or coalesce(current_setting('app.fn_write', true), '') = 'on' then
+  if fn_claim_row_write('workers', new.id) then
+    return new;
+  end if;
+
+  if current_app_role() is distinct from 'worker' then
     return new;
   end if;
 
@@ -458,14 +598,26 @@ create policy turnover_tasks_worker_select on turnover_tasks
 -- sessions. ⟨rgr-11⟩ ⟨vw-10⟩
 
 -- Deny direct UPDATE of status/price_* columns for everyone except ops or
--- a transition function acting on its own behalf (see the app.fn_write
--- bypass set by every function in sql/020_functions_task_transitions.sql).
+-- a transition function writing the one row it was granted (see the
+-- ⟨fnw-01⟩ write-grant block at the top of this file; the grants are minted
+-- by sql/020_functions_task_transitions.sql and sql/030).
 -- This is enforced with a trigger, not RLS, because RLS's WITH CHECK
 -- cannot compare OLD vs NEW column values.
+--
+-- ⟨fnw-01⟩ التصريح يُصرف قبل فحص الدور عمداً: لو صُرف بعده لَمرّت كتابةُ
+-- ops دون استهلاكه، فيبقى معلّقاً في المعاملة حتى يتبدّل الدور (وهو ما
+-- يفعله `test_as` في pgTAP، وما قد يفعله مسارٌ يبدّل السياق). الصرف أوّلاً
+-- يجعل كل كتابة محروسة تُنهي التصريح مهما كان الدور.
 create or replace function fn_guard_turnover_tasks_protected_columns() returns trigger
-language plpgsql as $$
+language plpgsql
+set search_path = pg_catalog, public, pg_temp
+as $$
 begin
-  if current_app_role() = 'ops' or coalesce(current_setting('app.fn_write', true), '') = 'on' then
+  if fn_claim_row_write('turnover_tasks', new.id) then
+    return new;
+  end if;
+
+  if current_app_role() = 'ops' then
     return new;
   end if;
 

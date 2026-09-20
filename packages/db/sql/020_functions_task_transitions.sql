@@ -10,10 +10,66 @@
 --      invalid_parameter_value — so callers can distinguish "illegal
 --      transition" from a generic permission or not-found error),
 --   3. checks the calling role is allowed to perform this transition,
---   4. sets the `app.fn_write` bypass flag (transaction-local) so
---      sql/010_rls_policies.sql's column guard trigger lets the UPDATE
---      through, then performs the UPDATE,
+--   4. mints a **write grant for the one task row it is about to write**
+--      (`perform fn_grant_row_write('turnover_tasks', <id>)`) on the line
+--      immediately above the UPDATE, so sql/010_rls_policies.sql's column
+--      guard lets that row — and only that row, and only once — through
+--      ⟨fnw-01⟩,
 --   5. appends a row to task_events.
+--
+-- ══════════════════════════════════════════════════════════════════════
+-- ⟨fnw-01⟩ لماذا صار المنح سطراً ملاصقاً للكتابة، لا شرطاً على الدالة
+-- ══════════════════════════════════════════════════════════════════════
+-- الخلل الذي يسدّه هذا التغيير (النسخة السابقة من هذا الملف):
+--
+--   perform set_config('app.fn_write', 'on', true);   -- في جسم كل دالة
+--
+-- و`set_config(..., true)` محليّ **بالمعاملة** لا بالجملة، ولا موضع واحد في
+-- المستودع كان يعيده إلى 'off' (14 موضعاً هنا · 1 في 030 · 3 في 050 · صفر
+-- إعادة). و`withRole()` في `src/client.ts` يفتح **معاملة واحدة لكل طلب**،
+-- فأوّل نداء RPC في الطلب كان يرفع العلم ويتركه مرفوعاً إلى آخر الطلب — أي
+-- أن حارسَي «الأعمدة المُدارة ذاتياً» في 010 (partners و workers) يصيران بلا
+-- أثر لبقيّة الطلب:
+--
+--   select fn_accept_offer(...);              -- يرفع العلم
+--   update partners set score = 100 ...;      -- الحارس يرى 'on' ⇒ يمرّ
+--
+-- ⇒ الشريك يرفع درجة موثوقيته إلى 100 فيتصدّر ترتيب كل عرض توزيع ⟨ptn-07⟩،
+-- ونظيره: العامل يعيد كتابة `workers.partner_id` فينتقل إلى مستأجر آخر
+-- ⟨wrk-08⟩. الثغرتان اللتان أغلقتهما W2 كانتا مفتوحتين من هذا الباب.
+-- (الدليل أن الفريق اصطدم بالسلوك ولم يُصلحه في الإنتاج: التفافة صريحة داخل
+-- `tests/pgtap/042_booking_uniqueness.sql:112-115` تعيد العلم إلى 'off'
+-- يدوياً «حتى لا يُخفي هذا الملف حارس الأعمدة في 010».)
+--
+-- ── ما رفضته المنصّة، فلا يُعاد ⟨fnw-01⟩ ────────────────────────────────
+-- الحلّ الأنيق كان شرط `SET` على **تعريف** الدالة (فيموت العلم بخروجها).
+-- جُرّب ففشل التطبيق على النسخة الحيّة عند كرانل — الدور ليس superuser:
+--   create function … set app.fn_write='on'   ⇒ permission denied to set parameter
+--   alter database  … set app.fn_write='off'  ⇒ permission denied to set parameter
+--   grant set on parameter app.fn_write …     ⇒ permission denied for parameter
+-- فـ`set_config(..., true)` هي الآلية الوحيدة المتاحة لنا (LESSONS.md).
+--
+-- ── المُعتمَد: تصريح كتابة لصفّ واحد، يُصرف مرّة واحدة ──────────────────
+-- الآلية كاملةً موصوفة في رأس `sql/010_rls_policies.sql` (كتلة ⟨fnw-01⟩).
+-- ما يلزم كاتبَ هذا الملف منها ثلاثة أسطر:
+--
+--   ① المنح يذكر **الجدول ومعرّف الصفّ**، ويُكتب في السطر الملاصق لـUPDATE
+--     لا في رأس الدالة. بينهما لا شيء.
+--   ② حارس 010 يستهلكه لحظة قبوله. فلا «إعادة إلى off» تُنسى، ولا يعني
+--     عددُ مخارج الدالة شيئاً: ما لم تقع الكتابة لا يُمنح شيء، وما مُنح
+--     لا يطابق إلا صفّه.
+--   ③ الإدراج (INSERT) لا يحتاج منحاً إطلاقاً: حرّاس 010 ثلاثتهم
+--     `before update` ولا يرون الإدراج. ولهذا لا منح في
+--     `fn_create_manual_task` (تُدرج ولا تُحدّث).
+--
+-- استثناء وحيد موثّق: `fn_bill_invoice` تُحدّث **عدّة صفوف** بجملة واحدة
+-- (كل مهمّة تغطّيها الفاتورة)، والتصريح يسمّي صفّاً واحداً لا مجموعة. وهي
+-- لا تحتاج تصريحاً أصلاً: `fn_require_role(array['ops'])` أوّل سطر فيها،
+-- وحارس `turnover_tasks` يُعفي ops صراحةً (التجاوز اليدوي الذي تشترطه
+-- المواصفة). مفروض آلياً في `tests/pgtap/060_fn_write_scope.sql`: لا منح في
+-- جسمها ولا في جسم `fn_create_manual_task`. ⚠️ من يوسّع أدوار أيٍّ منهما
+-- يوماً يكسر هذا الاستثناء — ويكسره **بصوت**: الحارس يرفع 42501 وتحمرّ
+-- الاختبارات، لا أن تمرّ كتابة بلا حارس.
 --
 -- All are `security definer` and owned by the migration role, so — per the
 -- note atop sql/010_rls_policies.sql — they bypass RLS for their own
@@ -93,7 +149,6 @@ declare
   v_task turnover_tasks;
 begin
   perform fn_require_role(array['ops']);
-  perform set_config('app.fn_write', 'on', true);
 
   v_task := fn_lock_task(p_task_id);
   if v_task.status not in ('scheduled', 'escalated') then
@@ -104,6 +159,7 @@ begin
   insert into task_offers (task_id, partner_id, mode, expires_at, response)
   values (p_task_id, p_partner_id, p_mode, now() + make_interval(mins => p_ttl_minutes), 'pending');
 
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set status = 'offered', partner_id = p_partner_id, updated_at = now()
   where id = p_task_id
   returning * into v_task;
@@ -146,13 +202,12 @@ begin
       using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
-
   update task_offers set response = 'accepted', responded_at = now() where id = p_offer_id;
   -- Any other still-pending offer for this task (broadcast mode) loses.
   update task_offers set response = 'expired', responded_at = now()
   where task_id = v_task.id and id <> p_offer_id and response = 'pending';
 
+  perform fn_grant_row_write('turnover_tasks', v_task.id);
   update turnover_tasks set status = 'accepted', partner_id = v_offer.partner_id, updated_at = now()
   where id = v_task.id
   returning * into v_task;
@@ -189,7 +244,7 @@ begin
     raise exception 'task % does not belong to this partner', p_task_id using errcode = '42501';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set assigned_worker_id = p_worker_id, updated_at = now()
   where id = p_task_id
   returning * into v_task;
@@ -223,7 +278,7 @@ begin
     raise exception 'task % has no assigned worker yet', p_task_id using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set status = 'en_route', updated_at = now() where id = p_task_id returning * into v_task;
 
   perform fn_append_task_event(p_task_id, 'en_route', current_app_user(), p_meta);
@@ -255,7 +310,7 @@ begin
       using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set updated_at = now() where id = p_task_id returning * into v_task;
 
   perform fn_append_task_event(p_task_id, 'arrived', current_app_user(), p_meta);
@@ -287,7 +342,7 @@ begin
     raise exception 'task % cannot start before an "arrived" event is recorded', p_task_id using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set status = 'in_progress', updated_at = now() where id = p_task_id returning * into v_task;
 
   perform fn_append_task_event(p_task_id, 'started', current_app_user());
@@ -316,7 +371,7 @@ begin
       using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set status = 'completed', pending_upload = p_pending_upload, updated_at = now()
   where id = p_task_id
   returning * into v_task;
@@ -354,7 +409,7 @@ begin
     raise exception 'task % still has photos pending upload', p_task_id using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set status = 'verified', updated_at = now() where id = p_task_id returning * into v_task;
 
   perform fn_append_task_event(p_task_id, 'verified', current_app_user());
@@ -389,7 +444,7 @@ begin
       using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set status = 'disputed', updated_at = now() where id = p_task_id returning * into v_task;
 
   perform fn_append_task_event(p_task_id, 'disputed', current_app_user(), jsonb_build_object('reason', p_reason));
@@ -463,7 +518,7 @@ begin
       using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set status = 'verified', updated_at = now() where id = p_task_id returning * into v_task;
   -- ⚠️ ترتيب مقصود: هذا التحديث يُطلق trg_turnover_tasks_verified_invoice
   -- (sql/040) الذي ينشئ سطر الفاتورة. ومشغّلات AFTER ROW تكتمل قبل نهاية
@@ -575,7 +630,7 @@ begin
   -- keeps the full price; the billing job reads this flag off the event meta.
   v_late := v_task.status in ('en_route', 'in_progress');
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set status = 'cancelled', updated_at = now() where id = p_task_id returning * into v_task;
 
   perform fn_append_task_event(p_task_id, 'cancelled', current_app_user(), jsonb_build_object('reason', p_reason, 'late', v_late));
@@ -602,7 +657,7 @@ begin
       using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  perform fn_grant_row_write('turnover_tasks', p_task_id);
   update turnover_tasks set status = 'escalated', updated_at = now() where id = p_task_id returning * into v_task;
 
   perform fn_append_task_event(p_task_id, 'escalated', current_app_user(), jsonb_build_object('reason', p_reason));
@@ -821,7 +876,9 @@ begin
       using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
+  -- ⟨fnw-01⟩ لا `fn_grant_row_write` هنا عمداً: هذه الدالة **تُدرج** ولا
+  -- تُحدّث، وحرّاس الأعمدة في 010 ثلاثتهم `before update` فلا يرون الإدراج.
+  -- منحٌ بلا كتابة محروسة هو تصريح معلّق بلا مستهلِك — وهو أصل ⟨fnw-01⟩.
   insert into turnover_tasks (
     property_id, kind, window_start, window_end, slack_minutes, status,
     partner_id, price_base_halalas, price_kit_halalas, price_urgent_fee_halalas,
@@ -866,14 +923,16 @@ begin
       using errcode = '22023';
   end if;
 
-  perform set_config('app.fn_write', 'on', true);
-
   update invoices
   set status = 'issued', issued_at = now(), due_at = now() + interval '7 days',
       qr = 'zatca-p1:' || p_invoice_id::text
   where id = p_invoice_id
   returning * into v_invoice;
 
+  -- ⟨fnw-01⟩ الاستثناء الموثّق الوحيد: الجملة تُحدّث **عدّة صفوف** (كل مهمّة
+  -- تغطّيها الفاتورة) والتصريح يسمّي صفّاً واحداً. ولا حاجة إليه أصلاً —
+  -- `fn_require_role(array['ops'])` أعلاه، وحارس 010 يُعفي ops صراحةً. ⚠️ من
+  -- يوسّع أدوار هذه الدالة يوماً يلزمه منحٌ لكل صفّ (حلقة)، لا منحٌ واحد.
   update turnover_tasks
   set status = 'billed', updated_at = now()
   where status = 'verified'

@@ -66,14 +66,6 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      # Unit tests run BEFORE the database steps on purpose. They need no
-      # Postgres at all (every test in the monorepo is pure — the two files
-      # that mention a connection string, packages/db/src/client.test.ts and
-      # scripts/pgtap.test.mjs, test pure functions and open no socket), and
-      # the pgTAP gate below is expected to be red for a while. A failed step
-      # skips every later step in the job, so with vitest last a red gate
-      # would have buried the unit-test result and one broken thing would
-      # hide another. This order reports the cheap, independent signal first.
       # supabase/migrations/ مُخرَج مولَّد بالكامل من packages/db/sql/ (راجع
       # supabase/README.md). لا شيء كان يفرض تزامنهما — وفي 2026-09-20 وُجدت
       # نسخة بائدة من دالة كشف كود الباب هناك تحمل ثغراتها الثلاث كاملةً،
@@ -81,15 +73,31 @@ jobs:
       # يُعيد التوليد ويفشل عند أي فرق، فلا يعود الانجراف بلا إنذار.
       - name: Supabase migrations are in sync with packages/db/sql
         run: |
+          set -euo pipefail
           npm run supabase:migrations --workspace=@foumn/db
-          if ! git diff --quiet -- supabase/migrations; then
+          # `git status --porcelain` لا `git diff`: الأخير يقارن المسارات
+          # **المتعقَّبة** وحدها، فملف SQL جديد في نهاية التسلسل يُنتج ملفاً
+          # **غير متعقَّب** يعبر `--quiet` نظيفاً ⇒ «مُزامَن» وبناء أخضر
+          # و`supabase/migrations/` ينقص هجرة إلى الأبد. وهذا هو الاتجاه
+          # الأخطر أصلاً: الانجراف المعتاد هنا إضافةٌ لا تعديل.
+          # (لا قاعدة `.gitignore` تغطّي هذا المسار — مُقاس بـ git check-ignore.)
+          drift="$(git status --porcelain -- supabase/migrations)"
+          if [ -n "$drift" ]; then
             echo "::error::supabase/migrations/ انحرف عن packages/db/sql/."
             echo "شغّل: npm run supabase:migrations --workspace=@foumn/db وكوّت الناتج."
-            git diff --stat -- supabase/migrations
+            printf '%s\n' "$drift"
             exit 1
           fi
           echo "supabase/migrations/ مُزامَن."
 
+      # Unit tests run BEFORE the database steps on purpose. They need no
+      # Postgres at all (every test in the monorepo is pure — the two files
+      # that mention a connection string, packages/db/src/client.test.ts and
+      # scripts/pgtap.test.mjs, test pure functions and open no socket), and a
+      # failed step skips every later step in the job. With vitest last, any
+      # red database step would bury the unit-test result and one broken thing
+      # would hide another. This order reports the cheap, independent signal
+      # first.
       - name: Unit tests (vitest)
         run: npm run test
 
@@ -185,20 +193,48 @@ jobs:
           # NON-ZERO exit: if the harness reports that failure as success it
           # cannot detect failures at all, and every green result below it would
           # be worthless. This step runs before the real suite for that reason.
-          if npm run test:rls --workspace=@foumn/db -- --file 999; then
+          #
+          # ⚠️ A non-zero exit is NOT by itself proof that the control worked.
+          # An unreachable database, a wrong password, a bad --file selector or
+          # a syntax error all exit non-zero too — and calling that "OK" would
+          # certify a harness that never ran a single assertion. So the two
+          # questions are asked separately: did it exit non-zero, AND did it
+          # actually report the PLANTED assertion as `not ok`? Only the second
+          # one distinguishes "the harness detected the failure" from "the
+          # harness could not start".
+          #
+          # The `if` wrapper is what captures the exit code: the default shell
+          # here is `bash -e`, under which a bare assignment from a failing
+          # command would abort the step before any of this runs. A condition
+          # is exempt from -e.
+          if out="$(npm run test:rls --workspace=@foumn/db -- --file 999 2>&1)"; then
+            status=0
+          else
+            status=$?
+          fi
+          printf '%s\n' "$out"
+          if [ "$status" -eq 0 ]; then
             echo "::error::the pgTAP harness reported success on a deliberately failing assertion — it cannot detect failures, so no result from the suite can be trusted" >&2
             exit 1
           fi
-          echo "Negative control OK: the harness propagated the deliberate failure."
+          # النصّ مأخوذ حرفياً من وصف التأكيد المزروع في
+          # tests/pgtap/999_harness_selfcheck.sql (التأكيد 5). تغييره هناك بلا
+          # تغييره هنا يُحمِّر هذه الخطوة بصوت — وهذا هو الاتجاه المطلوب للفشل.
+          if ! printf '%s\n' "$out" | grep -q 'not ok .*فشل مقصود'; then
+            echo "::error::the harness exited non-zero WITHOUT reporting the planted assertion as 'not ok' — that is a connection/environment failure wearing the negative control's clothes, not evidence that the harness detects failures. Read the output above for the real cause." >&2
+            exit 1
+          fi
+          echo "Negative control OK: the harness ran the planted assertion, reported it as 'not ok', and exited non-zero."
 
-      # EXPECTED RED until the policies/grants wave lands — this is intentional,
-      # not a broken step. The suite now connects as a non-owner role, so
-      # 011 fails with `permission denied for column price_total_halalas`: the
-      # column-level grants are genuinely incomplete. The green this step used
-      # to report was vacuous — it ran as the table OWNER, whom Postgres exempts
-      # from RLS, so every isolation assertion passed without testing anything.
-      # A truthful red is the signal we want; do NOT re-add continue-on-error
-      # and do not disable the gate. It goes green when the grants are fixed.
+      # هذه البوابة **خضراء**: 15 ملفاً · 297 تأكيداً، كلها بدور `foumn_app`
+      # الخاضع لـRLS لا بالمالك المعفى منه (الحصيلة في PROGRESS.md). كانت
+      # حمراء لفترة — `permission denied for column price_total_halalas` —
+      # حتى نزلت موجة السياسات والمنح، وقبل ذلك كانت خضرتها فراغية: تُشغَّل
+      # بالمالك، فتمرّ تأكيدات العزل بلا أن تلمس سياسة واحدة.
+      #
+      # ⚠️ فأي حمرة هنا اليوم **عطل حقيقي** يُحقَّق — انحدار في سياسة أو منح أو
+      # دالة — لا حالة «متوقَّعة» تُتجاوَز. لا تُعِد `continue-on-error` ولا
+      # تُعطّل البوابة ولا تفترض أنها معروفة الحمرة.
       - name: pgTAP RLS suite (as the non-owner role)
         # Reads DIRECT_URL and FOUMN_APP_PASSWORD from the job env above, then
         # connects as the non-owner login to run packages/db/tests/pgtap.

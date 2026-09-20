@@ -19,6 +19,14 @@
 -- في 020) ترث `search_path` المُحصَّن من الدالة المُستدعية.
 -- ⚠️ عند إضافة دالة SECURITY DEFINER جديدة هنا: ارفع العدد أعلاه وأضف
 -- `, pg_temp`.
+--
+-- ⟨fnw-01⟩ ومن الدالّتين، `fn_recompute_task_for_booking` وحدها تكتب عموداً
+-- يحرسه 010 (`turnover_tasks.status`)، فهي وحدها تمنح تصريح كتابة —
+-- `perform fn_grant_row_write('turnover_tasks', <id>)` في السطر الملاصق
+-- لكل UPDATE، لا في رأس الدالة. `fn_bookings_turnover_engine` لا تكتب شيئاً
+-- بنفسها (تنادي الأولى مرّتين) فلا تمنح شيئاً: امتياز بلا حاجة هو ما تسرّب
+-- أصلاً. ⚠️ ولا `set_config('app.fn_write', ...)` في جسم أيّ دالة بعد اليوم
+-- (محليّ بالمعاملة ⇒ يبقى إلى نهاية الطلب). الآلية في رأس `sql/010`.
 
 -- ══════════════════════════════════════════════════════════════════════
 -- ⟨price-01⟩ سعر الأساس للدفع-عند-الطلب — العمود وصفوفه المرجعية
@@ -329,6 +337,18 @@ $$;
 -- الجداول والأنواع، ودور التطبيق `foumn_app` يملك إنشاء جداول مؤقّتة — فمن
 -- يُنفّذ SQL حرّاً يزرع `pg_temp.turnover_tasks` فتلتقطه هذه الدالة وهي تعمل
 -- بصلاحيات المالك. ذكره **آخراً** يجعله يُبحث أخيراً بدل أوّلاً.
+--
+-- ⟨fnw-01⟩ كان في جسم هذه الدالة `perform set_config('app.fn_write','on',true)`
+-- مرّة واحدة قرب رأسها، وهو محليّ **بالمعاملة** لا بالجملة: فمزامنة تقويم
+-- واحدة تمرّ من هنا كانت تترك حارسَي الأعمدة في 010 معطَّلين إلى نهاية معاملة
+-- الطلب. وهذه الدالة أسوأ من غيرها في ذلك الباب — لها **أربعة مخارج** بعد
+-- ذلك السطر (حجز غير مؤكّد، عقار مفقود، مهمة قائمة، النهاية)، فإعادة العلم
+-- يدوياً قبل كل `return` كانت أربعة مواضع أيٌّ منها يُبقي الثقب إن نُسي.
+--
+-- صار المنح **ملاصقاً للكتابة** ويسمّي صفّها: فالمخارج الأربعة لا تعني
+-- شيئاً — ما لم تقع كتابة محروسة لا يُمنح شيء، وما مُنح يستهلكه الحارس
+-- لحظة قبوله. وفرع الإدراج أدناه لا يمنح شيئاً أصلاً (الحرّاس
+-- `before update` ولا يرون الإدراج). التفصيل الكامل: رأس `sql/010`.
 create or replace function fn_recompute_task_for_booking(p_booking_id uuid)
 returns void
 language plpgsql
@@ -367,11 +387,10 @@ begin
     and status <> 'cancelled'
   limit 1;
 
-  perform set_config('app.fn_write', 'on', true);
-
   if v_booking.status <> 'confirmed' then
     -- block_pending never had a task; a cancelled booking cancels its task.
     if v_existing.id is not null and v_booking.status = 'cancelled' then
+      perform fn_grant_row_write('turnover_tasks', v_existing.id);
       update turnover_tasks set status = 'cancelled', updated_at = now() where id = v_existing.id;
       perform fn_append_task_event(v_existing.id, 'cancelled', current_app_user(), jsonb_build_object('reason', 'booking_cancelled'));
     end if;
@@ -406,6 +425,9 @@ begin
     -- accepted (or moved further), don't silently rewrite the window —
     -- just record the change for ops/partner visibility.
     if v_existing.status in ('scheduled', 'offered') then
+      -- النافذة ليست عموداً محروساً، لكن الحارس مشغّل على **الجدول** فيفحص
+      -- كل UPDATE عليه. والمنح هنا يُستهلك بهذه الكتابة نفسها، فلا يبقى.
+      perform fn_grant_row_write('turnover_tasks', v_existing.id);
       update turnover_tasks
       set window_start = v_window_start, window_end = v_window_end, slack_minutes = v_slack, kind = v_kind, updated_at = now()
       where id = v_existing.id;
