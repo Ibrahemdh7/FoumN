@@ -1,5 +1,5 @@
 ---
-description: "Start a new OpenSpec change under openspec/changes/ following this repo's exact flow. Usage: /newchange short-change-slug"
+description: "Start a new OpenSpec change under openspec/changes/ the FoumN way (wraps /opsx:propose). Usage: /newchange short-change-slug"
 ---
 
 Start a new OpenSpec change for `$ARGUMENTS` (a short kebab-case slug — ask
@@ -7,18 +7,19 @@ for one if `$ARGUMENTS` is empty).
 
 Load the `foumn-openspec-flow` skill and follow it exactly:
 
-1. Check `ls openspec/changes/` first — confirm no change already covers
-   this scope, and pick the next number in this repo's existing sequence.
-2. Create `openspec/changes/<numbered-slug>/` with `proposal.md` and
-   `tasks.md` at minimum.
-3. If the change has externally observable behaviour, also create
-   `specs/<capability>/spec.md` per affected capability (capability names
-   must match `openspec/specs/` exactly — see the skill for the list),
-   using the exact `## Purpose` / `## Requirements` / `### Requirement:` /
-   `#### Scenario:` format — no deviation.
-4. Add `design.md` only if the change makes a real architecture/library
-   decision.
+1. Confirm `openspec --version` is ≥ 1.15, then check `ls openspec/changes/`
+   and `openspec list --specs` — confirm no change already covers this scope,
+   and pick the next 4-digit number in the existing sequence.
+2. Run the `openspec-propose` workflow (`/opsx:propose`) with the id
+   `<number>-$ARGUMENTS`. It creates `proposal.md`, delta specs, `design.md`
+   and `tasks.md` and then stops — planning only.
+3. Apply the FoumN checks from the skill: capability paths from the eleven in
+   `openspec/specs/` only; delta format (`## ADDED|MODIFIED|… Requirements`);
+   `skip_specs: true` in `.openspec.yaml` for a tooling/docs-only change;
+   TDD-ordered tasks ending with verification, `PROGRESS.md`, `LESSONS.md`
+   and the full-branch review.
+4. Run `openspec validate <id> --strict` and report the result.
 5. Cross-check `.claude/agents/INDEX.md`'s routing table and assign
    `tasks.md` items to the right owning agent.
-6. Do not implement anything yet unless explicitly asked — this command
-   scaffolds the change, it doesn't start coding against it.
+6. Do not implement anything — implementation starts only on an explicit
+   request, through `/opsx:apply`.

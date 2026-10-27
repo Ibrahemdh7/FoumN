@@ -59,3 +59,7 @@ apps/web/public/swe-worker-*.js
 
 # سجل تنفيذ subagent-driven-development — حالة عمل محلية، لا تُتتبَّع
 .superpowers/
+
+# بايثون — ذاكرة البايت كود لسكربتات المهارات (ui-ux-pro-max) تتولّد عند كل تشغيل
+__pycache__/
+*.pyc

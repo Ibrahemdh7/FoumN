@@ -253,7 +253,7 @@
 
 /*
  * Elevation + motion tokens — the CSS half of `design/tokens/foumn-tokens.json`
- * (`shadows`, `motion`) and DESIGN.md "سلّم التباعد والحواف والظلال". Light
+ * (`shadows`, `motion`) and DESIGN.md "Elevation & Depth" / "Components → الحركة". Light
  * shadows are ink-tinted; in dark mode surfaces read elevation from their 1px
  * `--fn-line` border instead (DESIGN.md), so the shadows are reduced to a
  * faint contact shadow rather than removed outright.

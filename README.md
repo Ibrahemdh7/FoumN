@@ -84,7 +84,7 @@ Full pin table (incl. `class-variance-authority`, `clsx`, `tailwind-merge`, `rad
 ## الوثائق (Documentation)
 
 - [`CLAUDE.md`](./CLAUDE.md) — دليل العمل مع Claude Code على هذا الريبو
-- [`AGENTS.md`](./AGENTS.md) — فهرس الوكلاء المتخصصين ومسؤولياتهم
+- [`AGENTS.md`](./AGENTS.md) — تعليمات العمل لكل وكيل (المرجع الوحيد؛ `CLAUDE.md` يستورده). فهرس الوكلاء: [`.claude/agents/INDEX.md`](./.claude/agents/INDEX.md)
 - [`DESIGN.md`](./DESIGN.md) — نظام التصميم والعلامة (الألوان، الخطوط، RTL)
 - [`PROGRESS.md`](./PROGRESS.md) — سجل التقدم بالمشروع
 - [`LESSONS.md`](./LESSONS.md) — الدروس المستفادة أثناء البناء

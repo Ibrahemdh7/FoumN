@@ -1,188 +1,113 @@
 ---
 name: foumn-openspec-flow
-description: Use before writing any feature-level code in the FoumN repo, or when asked to start a change, propose a spec, or plan work under openspec/. Walks the exact OpenSpec change flow this repo follows — create change, write spec/tasks, implement against tasks.md, then fold into openspec/specs/ and archive. Gives the exact directory layout and heading format this repo's tooling and agents expect.
+description: Use before writing any feature-level code in the FoumN repo, or when asked to start a change, propose a spec, or plan work under openspec/. Wraps the official OpenSpec 1.15 commands (/opsx:propose, /opsx:apply, /opsx:archive) with this repo's rules — numbered change ids, the eleven capability names, Arabic prose with English structural headings, delta specs, skip_specs for tooling-only changes, TDD-ordered tasks, and the PROGRESS.md/LESSONS.md hand-off.
 ---
 
 # FoumN OpenSpec Flow
 
 FoumN separates **what should exist** (`openspec/specs/` — current, deployed
-truth) from **what should change** (`openspec/changes/<id>/` — a proposal
-not yet built or not yet deployed). This skill is the mechanical how-to for
-that loop in this specific repo. The process rationale lives in
-`openspec/AGENTS.md` — read that once; this skill is the checklist you
-follow every time you actually run the loop.
+truth) from **what should change** (`openspec/changes/<id>/`). The mechanics
+are the official OpenSpec skills (`openspec-propose`, `openspec-apply-change`,
+`openspec-archive-change`, … — invoked as `/opsx:*`). **This skill is the
+FoumN layer on top:** the rules those generic skills can't know. The process
+rationale and the exact delta format live in `openspec/WORKFLOW.md`; the
+context injected into every `/opsx:*` request lives in `openspec/config.yaml`.
+
+Prerequisite: `openspec --version` ≥ 1.15 (1.6 rejects our numeric ids with
+"Change name must start with a letter"). If older, stop and ask the
+orchestrator to run `npm i -g @fission-ai/openspec@latest` — never install
+from a subagent.
 
 ## Before you start: never edit `openspec/specs/*` directly
 
-If you're about to hand-edit a file under `openspec/specs/<capability>/
-spec.md` for anything other than a pure typo/wording fix that changes no
-behaviour — stop. That file describes production truth and only changes as
-the last step of archiving a change (step 4 below). Go create a change
-directory instead.
+If you're about to hand-edit `openspec/specs/<capability>/spec.md` for
+anything other than a pure typo/wording fix that changes no behaviour — stop.
+That file describes production truth and only changes when a change is
+archived. Create a change instead.
 
-## Step 1 — Create the change directory
+## Step 1 — Pick the id and check for an in-flight change
 
 ```bash
-mkdir -p openspec/changes/<change-id>/specs/<capability>
+ls openspec/changes/          # extend an in-flight change instead of duplicating it
+openspec list --specs         # the capability inventory
 ```
 
-- `<change-id>` is a short kebab-case slug, numbered if there's an existing
-  sequence to continue (this repo's first change was `0001-monorepo-
-  foundation` — check `ls openspec/changes/` for the next number/style in
-  use, don't assume `0001` is free).
-- `<capability>` must be one of the eleven names already used under
-  `openspec/specs/`: `calendar-sync`, `turnover-generation`, `dispatch`,
-  `task-execution`, `host-portal`, `partner-portal`, `billing-and-vat`,
-  `kits-and-inventory`, `notifications`, `ops-console`, `access-security`.
-  A change touching more than one capability gets one `specs/<capability>/
-  spec.md` per capability it touches — don't cram two capabilities into one
-  file.
-- If the change is pure scaffolding/tooling with no externally observable
-  behaviour change (like `0001-monorepo-foundation`), it may skip the
-  `specs/` subdirectory entirely — only `proposal.md` and `tasks.md` are
-  required at minimum.
+- `<change-id>` = next 4-digit number + kebab slug: `0005-ical-parse-gathern`.
+  Don't assume a number is free — read the listing.
+- Capability paths are exactly one of the eleven under `openspec/specs/`:
+  `calendar-sync`, `turnover-generation`, `dispatch`, `task-execution`,
+  `host-portal`, `partner-portal`, `billing-and-vat`, `kits-and-inventory`,
+  `notifications`, `ops-console`, `access-security`. A new capability is a
+  product decision — say so in the proposal, don't slip one in.
 
-## Step 2 — Write `proposal.md`
+## Step 2 — Propose with `/opsx:propose`
 
-Short and concrete: why this change, what it does, what it affects. No
-fixed template is enforced by tooling, but always answer:
+Run `/opsx:propose "<idea>"` (or `openspec new change <id>` and fill the
+artifacts by hand). It writes `proposal.md`, delta specs, `design.md`,
+`tasks.md`, then **stops** — planning only. FoumN checks on top of it:
 
-- **Why now** — what triggers this change (a milestone item in
-  `PROGRESS.md`, a Week-0 decision now resolved, a bug found in production).
-- **What** — the capability/capabilities affected and the shape of the
-  change in one paragraph.
-- **Impact** — which packages/apps/tables it touches, and anything it
-  supersedes (reference the exact `CONTRACT.md` section or ADR if it
-  overrides a prior decision, the way `CONTRACT.md`'s own "STACK CHANGE"
-  section does for C17/A6).
+- **proposal.md** — *Why now* cites the trigger (a `PROGRESS.md` milestone
+  item, a `LESSONS.md` rule number, a Week-0 decision, a production finding).
+  *Impact* lists touched packages/apps/tables.
+- **Tooling/docs-only change** (no externally observable behaviour, like
+  `0001` or `0004`) → add `skip_specs: true` to the change's `.openspec.yaml`.
+  Never invent a requirement to satisfy the validator.
+- **Delta specs** use `## ADDED|MODIFIED|REMOVED|RENAMED Requirements` —
+  full format and a worked example in `openspec/WORKFLOW.md`. `MODIFIED`
+  copies the whole existing block first. Scenarios are `####` exactly.
+  Prose Arabic, structural headings + SHALL/MUST English.
+- Requirements never name a library, function, table or column — that goes in
+  `design.md`. Money scenarios in halalas VAT-inclusive; time scenarios in
+  Asia/Riyadh local time; role-visible behaviour names the role.
+- **design.md** records rejected alternatives. Any second copy of a truth
+  names the guard that keeps it in sync (`LESSONS.md` rule 21).
+- **tasks.md** is TDD-ordered: each implementation task follows the task that
+  writes its failing test. The last tasks are always: verification commands
+  with expected output · `PROGRESS.md` update · `LESSONS.md` entry if anything
+  surprised · full-branch review by `specialized-codebase-archaeologist` for
+  any change built in more than one wave (rule 22).
 
-## Step 3 — Write `specs/<capability>/spec.md` (delta spec)
+Then validate:
 
-**Exact required shape — this is parsed by OpenSpec tooling, not free
-prose:**
-
-```markdown
-## Purpose
-
-One short paragraph: what this capability is for, in plain language.
-
-## Requirements
-
-### Requirement: <short, specific, greppable name>
-
-The system SHALL <externally observable behaviour, stated as a testable
-obligation>.
-
-#### Scenario: <short, specific name>
-
-- **WHEN** <a triggering condition or actor action>
-- **THEN** <the observable outcome>
-- **AND** <an additional outcome, if any>
+```bash
+openspec validate <change-id> --strict
 ```
 
-Rules, no exceptions:
+## Step 3 — Implement with `/opsx:apply`
 
-- Starts with `## Purpose`, then `## Requirements`. No other top-level
-  section headings.
-- Every requirement uses **SHALL** for a hard requirement (never "should"
-  or "will"); reserve **MAY** only for genuinely optional behaviour.
-- Every `### Requirement:` has at least one `#### Scenario:` immediately
-  under it before the next requirement.
-- A scenario is **bullets only** (`**WHEN**` / `**THEN**` / optional
-  `**AND**`) — no free prose inside a scenario block.
-- Requirements describe externally observable behaviour only — never name a
-  library, function, table, column or module. "The system SHALL merge
-  overlapping bookings for the same unit into a single task," never "the
-  `merge()` function in `ical/reconcile.ts` SHALL...". Implementation detail
-  goes in `design.md` (step 3b), never here.
-- Requirement/scenario names are short and specific enough to `grep` for —
-  "Overlapping bookings are merged," not "Booking handling."
+- Load `test-driven-development` before writing implementation code and
+  `verification-before-completion` before checking any task off.
+- **Do not invent scope not in `tasks.md`.** If it must grow, `/opsx:update`
+  the proposal and tasks first, in the same change, and say why.
+- Check items off as they land, in the same commit series — never batch
+  checkbox updates for later, never `[x]` without a reproducible proof.
+- Assign tasks per `.claude/agents/INDEX.md`'s routing table.
 
-Worked example (from `openspec/AGENTS.md`, keep this shape):
+## Step 4 — Archive with `/opsx:archive` (only once deployed and verified)
 
-```markdown
-### Requirement: Task completion tolerates incomplete photo upload
+Ready only when its tests pass, its golden-path coverage (if any) is green,
+and `PROGRESS.md` is updated per the Definition of Done in
+`openspec/project.md`. `/opsx:archive` syncs the deltas into
+`openspec/specs/` and moves the change to
+`openspec/changes/archive/YYYY-MM-DD-<id>/`. Afterwards run
+`openspec validate --specs --strict` and add a dated line to `PROGRESS.md`'s
+«سجل التحديثات».
 
-The system SHALL accept a task completion action even when not all required
-photos have finished uploading, and SHALL mark the task `pending_upload`
-until every required photo for that task has been received by storage.
+**Legacy changes:** 0001 and 0002 have no specs (`skip_specs: true`) and
+archive as-is. **0003** holds full-document specs, not deltas — convert them
+first, exactly as `openspec/changes/README.md` describes. Don't hand-fold and
+hand-move them.
 
-#### Scenario: Worker finishes with photos still queued locally
-
-- **WHEN** a worker taps "finish" on a task whose checklist and required
-  photo captures are complete, but 3 of 14 photos are still queued for
-  upload
-- **THEN** the task transitions to `completed` with `pending_upload = true`
-- **AND** the host is notified of completion immediately, without waiting
-  for the remaining uploads
-```
-
-### Step 3b — `design.md` (optional, add when there's a real decision)
-
-Add `openspec/changes/<id>/design.md` when the change makes an
-architectural or library-level call (why Drizzle over Prisma, why this
-dispatch ordering algorithm, why a trigger vs. an application-level check).
-This is where implementation mechanism lives — table names, function names,
-the actual algorithm — everything `spec.md` is forbidden from naming.
-
-## Step 4 — Write `tasks.md` and implement against it
-
-- A flat or lightly-grouped checklist (`- [ ]` / `- [x]`), grouped under
-  `##` headings by area if it's large (see `openspec/changes/0001-monorepo-
-  foundation/tasks.md` for the pattern: `## Workspace & tooling`, `##
-  Apps`, `## Packages`, etc.).
-- Implement strictly against this list. **Do not invent scope not in
-  `tasks.md`** — if scope needs to grow mid-implementation, update
-  `proposal.md` and `tasks.md` first, in the same change, and say why in
-  the proposal, before writing the code that needs the new scope.
-- Check items off as they land, in the same PR/commit series that
-  implements them — don't batch checkbox updates for later.
-
-## Step 5 — Fold and archive (only once deployed and verified)
-
-A change is ready to fold only when: its tests pass, its
-Playwright/golden-path coverage (if any) is green, and `PROGRESS.md` is
-updated per the Definition of Done in `openspec/project.md`. Then:
-
-1. **Fold**, don't diff: take each `openspec/changes/<id>/specs/
-   <capability>/spec.md` and merge it into `openspec/specs/<capability>/
-   spec.md` (create the capability directory under `specs/` if this is its
-   first change) so that the baseline spec's `## Requirements` section is
-   the actual, current, resulting document — not a changelog of what
-   changed.
-2. **Move, don't copy**, the change directory into the archived location —
-   check `openspec/changes/README.md` for this repo's exact archive
-   convention (naming/location) before moving anything, since that file is
-   authoritative over this skill if they ever disagree.
-3. Confirm `openspec/specs/<capability>/spec.md` alone, post-fold, still
-   satisfies the strict format in Step 3 — a bad fold (e.g. leaving two
-   `## Purpose` headings) breaks parsing for every future change.
-
-## Directory reference (copy exactly)
+## Directory reference
 
 ```
 openspec/
-├── project.md                              # product + engineering context — read first
-├── AGENTS.md                                # process rationale — read once
-├── specs/<capability>/spec.md               # current, deployed truth
+├── config.yaml        # context + rules injected into every /opsx:* request
+├── project.md         # product + engineering context — read first
+├── WORKFLOW.md        # process + exact delta format (was openspec/AGENTS.md — init deletes that name)
+├── specs/<capability>/spec.md
 └── changes/
-    ├── README.md                            # archive convention — authoritative
-    └── <change-id>/
-        ├── proposal.md
-        ├── tasks.md
-        ├── design.md                        # optional
-        └── specs/<capability>/spec.md       # optional — only if behaviour changes
+    ├── README.md      # archive convention — authoritative
+    ├── archive/YYYY-MM-DD-<id>/
+    └── <id>/{.openspec.yaml, proposal.md, design.md, tasks.md, specs/<capability>/spec.md}
 ```
-
-## Working method
-
-1. Before writing any feature-level code, check `ls openspec/changes/` — is
-   there already a change in flight for this capability? Extend its
-   `tasks.md` instead of starting a duplicate.
-2. Use `writing-plans` alongside this skill for the actual task breakdown
-   inside `tasks.md` when the change is large enough to need one.
-3. Cross-check `agents/INDEX.md`'s routing table for who owns the
-   capability you're changing before assigning `tasks.md` items to a
-   specific agent.
-4. After folding (Step 5), update `PROGRESS.md`'s relevant milestone
-   checklist and add a line to its "سجل التحديثات" table.
