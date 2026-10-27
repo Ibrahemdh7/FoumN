@@ -40,7 +40,7 @@ export function LangSwitch({ value, onChange, className }: LangSwitchProps) {
             onClick={() => onChange(locale)}
             lang={locale}
             className={cn(
-              "min-h-8 rounded px-2.5 py-1 text-sm font-medium",
+              "min-h-8 rounded-sm px-2.5 py-1 text-sm font-medium",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
               active ? "bg-accent text-accent-ink" : "text-muted hover:text-ink",
             )}
