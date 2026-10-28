@@ -100,11 +100,12 @@ patch:** any FoumN-specific need becomes a new file under `agents/foumn/` or
 ## Machine-level duplicates (not in this repo)
 
 The founder's machine also has user-level plugins `superpowers@claude-plugins-official`
-(6.1.1) and `ui-ux-pro-max@ui-ux-pro-max-skill` (2.5.0), so those skills appear twice
-(`brainstorming` and `superpowers:brainstorming`). Prefer the repo copies. To line
-the plugins up with the pins above, run `claude plugin update <name>` from a
-terminal. Keep the Superpowers plugin: it supplies the SessionStart hook that loads
-`using-superpowers`.
+and `ui-ux-pro-max@ui-ux-pro-max-skill`, so those skills appear twice
+(`brainstorming` and `superpowers:brainstorming`). Prefer the repo copies. Updated
+2026-10-28 with `claude plugin update <name>`: Superpowers 6.1.1 → **7.0.0** (the
+marketplace's latest; the repo pin is v7.0.1) and UI/UX Pro Max 2.5.0 → **2.15.0**
+(the release the repo copy follows). A restart applies them. Keep the Superpowers
+plugin: it supplies the SessionStart hook that loads `using-superpowers`.
 
 ## Everything else in this directory
 

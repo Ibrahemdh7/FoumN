@@ -392,7 +392,7 @@ Stitch يقرأ نظاماً واحداً من رأس الملف (الفاتح)�
 و`ease-out`. أي حركة تتجاوز ذلك تحتاج مبرراً موثّقاً في `spec.md` الخاص بالشاشة، وتُعطَّل
 بالكامل عند `prefers-reduced-motion` (`@layer base` في `tokens.css`). **استثناء الموقع
 التسويقي** (حركة سردية بمكتبة Motion داخل `MotionConfig reducedMotion="user"`، ولا `Reveal`
-على نص الـ Hero): موثّق في `openspec/changes/0002-landing-page-redesign/design.md`.
+على نص الـ Hero): موثّق في `openspec/changes/archive/2026-10-28-0002-landing-page-redesign/design.md`.
 
 ### الوصولية
 

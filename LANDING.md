@@ -108,7 +108,7 @@ npm run build --workspace=@foumn/landing # بناء الإنتاج — مُتح�
 - خطوط: **Readex Pro** للعناوين، **IBM Plex Sans Arabic** للنص.
 - **أيقونات Phosphor بوزن duotone** (`@phosphor-icons/react/ssr`) عبر سجل مُختبَر في
   `src/content/icons.ts` — المحتوى يشير للأيقونة بالاسم، والاختبار يضمن وجودها. تطبيق المنتج
-  يبقى على Lucide (استثناء موثّق في `openspec/changes/0002-landing-page-redesign/design.md`).
+  يبقى على Lucide (استثناء موثّق في `openspec/changes/archive/2026-10-28-0002-landing-page-redesign/design.md`).
 - **رسوم توضيحية inline SVG من التوكنز** (`src/components/illustrations/`) — تعمل في الوضع
   الداكن تلقائياً، لا PNG ولا صور خارجية.
 - **حركة ذات معنى فقط** عبر `motion` + CSS keyframes: حلقة الـ Hero تعرض آلة الحالة الحقيقية،
@@ -118,7 +118,7 @@ npm run build --workspace=@foumn/landing # بناء الإنتاج — مُتح�
 - لا صور خارجية ولا سكربتات طرف ثالث — أسرع وأأمن ولا يسرّب زوّارك.
 - الموتيف الجامع: **«قوس الجاهزية»** — مسار بعقد يمتلئ من رمادي (مجدولة) إلى تركوازي (جارية)
   إلى أخضر (مكتملة)؛ كاملاً في الـ Hero و«كيف يعمل»، وشظايا منه في بقية الأقسام
-  (`openspec/changes/0002-landing-page-redesign/visual-direction.md`).
+  (`openspec/changes/archive/2026-10-28-0002-landing-page-redesign/visual-direction.md`).
 
 المرجع الكامل: [`DESIGN.md`](./DESIGN.md).
 

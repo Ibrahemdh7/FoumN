@@ -8,7 +8,7 @@
  * "Brand + design tokens").
  *
  * What IS declared here is landing-only: keyframes for the marketing
- * page's meaningful motion (openspec/changes/0002-landing-page-redesign/
+ * page's meaningful motion (openspec/changes/archive/2026-10-28-0002-landing-page-redesign/
  * design.md §2) and a few pattern/glow utilities. Every animation below is
  * neutralised by the global prefers-reduced-motion rule in tokens.css.
  */

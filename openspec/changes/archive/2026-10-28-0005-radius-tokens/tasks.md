@@ -47,4 +47,10 @@
 - [x] 5.3 إزالة ملاحظة «انجراف معروف» من `DESIGN.md` → Shapes
 - [x] 5.4 تعليم البند 6.5 في `openspec/changes/0004-agent-tooling-baseline/tasks.md`
 - [x] 5.5 سطر في سجل `PROGRESS.md`، ومُدخل `LESSONS.md` (Tailwind لا يفحص الحزم المرتبطة)
-- [ ] 5.6 أرشفة هذا التغيير بعد الدمج (`/opsx:archive`)
+- [x] 5.6 أرشفة هذا التغيير بعد الدمج (`/opsx:archive`) — دُمج في فرع `claude/super-power-ui-ux-skills-73e058` وأُرشف 2026-10-28 بعد typecheck 7/7 · lint 7/7 · 474 اختباراً · `next build` للتطبيقين، وقياس الحواف المحسوبة على الصفحة التسويقية (8/16px)
+
+## 6. المتابعة المذكورة في `design.md` (أُغلقت قبل الأرشفة)
+
+- [x] 6.1 حقول `apps/web` (`login` ×2، `DisputeAction`، `PropertySettingsForm`، `DisputeDecision`)
+      `rounded-md` → `rounded-sm` (8px) كما يخصّها DESIGN.md — باختبار
+      `apps/web/src/components/field-radius.test.ts` يفشل أولاً، ويفشل أيضاً إن ظهر حقل في ملف خارج القائمة
