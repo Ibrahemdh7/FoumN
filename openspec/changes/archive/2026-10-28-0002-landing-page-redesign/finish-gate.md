@@ -1,7 +1,7 @@
 # UI Finish Gate — صفحة الهبوط (Landing Page)
 
 **راجعتها:** `design-ui-finish-gate-reviewer` · **مقابل:** `LANDING.md`، `DESIGN.md`،
-`openspec/changes/0002-landing-page-redesign/{visual-direction.md,design.md}` ·
+`openspec/changes/archive/2026-10-28-0002-landing-page-redesign/{visual-direction.md,design.md}` ·
 **الأدلة:** `.playwright-mcp/shots/landing-{1440,390}-{light,dark}.png` + قراءة كاملة لكل
 ملف تحت `apps/landing/src` + `grep` على الأنماط الممنوعة.
 

@@ -163,7 +163,7 @@ export function PropertySettingsForm({ property }: { property: DevProperty }) {
 }
 
 const inputClass =
-  "min-h-touch rounded-md border border-line bg-surface px-3 text-start text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "min-h-touch rounded-sm border border-line bg-surface px-3 text-start text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (

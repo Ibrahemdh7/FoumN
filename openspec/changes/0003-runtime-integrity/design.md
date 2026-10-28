@@ -189,3 +189,48 @@ create unique index turnover_tasks_booking_live_uq
 | `dock-03` | **سقطت** — بُنيت على ادّعاء خاطئ في وثيقتنا أن المنفذ 80؛ القياس المباشر أثبت 3000 |
 | `turbo-01` | متغيّرات البيئة في `turbo.json` — تخصّ البناء لا الأساس التشغيلي، تُفتح منفصلة |
 | `ext-01` | `pgcrypto` مثبّت أصلاً و`pg_trgm` صار مثبّتاً — أثر معدوم اليوم |
+
+## نيّة التغيير لكل قدرة
+
+نُقلت حرفياً من `## Purpose` في `specs/<capability>/spec.md` عند تحويلها إلى دلتا
+(2026-10-28): دلتا قدرة قائمة لا تحمل `## Purpose` (`openspec/WORKFLOW.md`)، والأساس يحتفظ
+بغرضه هو. هذه نيّة هذا التغيير تجاه كل قدرة، لا غرض القدرة نفسها.
+
+### `access-security`
+
+Make per-row isolation something the system proves rather than something it
+assumes. The live deployment answers requests from the public internet, so
+isolation is the only wall between a stranger and every host's and partner's
+data. This change closes the ways that wall is currently bypassable: a caller
+running with authority that exempts it from isolation, an empty identity that
+opens instead of closes, a convenience listing that shows more than the direct
+read, a door code that stays readable long after the job ends, a worker who can
+author the very condition that unlocks that code, self-service edits that reach
+system-assigned standing, and a phone number accepted as an identity with no
+one-time code ever delivered or verified.
+
+### `billing-and-vat`
+
+Make what the host is actually charged match what the host was promised: one
+charge per turnover no matter how the dispute path runs, one invoice per
+organization per week, a real pay-as-you-go base price per unit type instead
+of a surcharge standing in for it, a surcharge counted once, a partial credit
+that actually reduces the bill, and VAT that stays inside the price.
+
+### `notifications`
+
+Make notification delivery honest. A scheduled run that cannot deliver says so
+instead of reporting success, a backlog that stops draining becomes visible to
+ops within minutes, a retry never turns into a second message for the
+recipient, an alert that keeps failing eventually stops instead of repeating
+forever, and the secret that authorises scheduled delivery is not readable by
+everyone who connects.
+
+### `task-execution`
+
+Task execution is where the only durable record of a turnover is made: the moments a
+worker reports as they progress, and the photos they take before and after. Once a task
+closes, that record is what every later claim is settled against — a damage charge, a
+re-clean, a dispute, an invoice. So this capability has to guarantee not only that a
+worker can do the job from a phone, but that the record of the job cannot be quietly
+altered, duplicated, or hidden from the worker who has to do it.

@@ -20,7 +20,7 @@ const TONE = {
 } as const;
 
 const SIZE = {
-  sm: { tile: "size-9 rounded-lg", icon: 20 },
+  sm: { tile: "size-9 rounded-sm", icon: 20 },
   md: { tile: "size-12 rounded-xl", icon: 26 },
   lg: { tile: "size-14 rounded-2xl", icon: 30 },
 } as const;

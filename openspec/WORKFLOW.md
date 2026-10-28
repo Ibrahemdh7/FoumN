@@ -47,8 +47,9 @@ proposal for a future truth, not yet built or not yet deployed).
 3. **When the change is deployed and verified** (its tests pass, its
    Playwright/golden-path coverage — if any — is green, `PROGRESS.md` is
    updated per the Definition of Done in `project.md`): `/opsx:archive`. See
-   `openspec/changes/README.md` for the archive convention, including how the
-   pre-1.x change 0003 is converted to deltas first (0001/0002 carry `skip_specs`).
+   `openspec/changes/README.md` for the archive convention, including the
+   reconciliation the pre-1.x change 0003 needs before its archive (its specs
+   are already deltas; 0001 carries `skip_specs`).
 4. **Never edit `openspec/specs/*` directly for a behaviour change.** Specs
    under `specs/` describe what is currently true in production. A spec
    changes only when a change that made it true is archived. (Fixing a typo

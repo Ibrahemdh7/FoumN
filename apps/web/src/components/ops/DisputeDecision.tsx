@@ -23,7 +23,7 @@ export function DisputeDecision({ disputeId }: { disputeId: string }) {
         onChange={(e) => setReason(e.target.value)}
         placeholder={t("reasonPlaceholder")}
         rows={2}
-        className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       />
       <div className="flex flex-wrap gap-2">
         {DECISIONS.map((decision) => (

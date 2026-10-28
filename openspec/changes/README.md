@@ -26,16 +26,18 @@ Since change 0004 this repo uses the official OpenSpec 1.x flow (CLI
    deliberately excludes.
 
 **Legacy changes 0001–0003** predate this flow. **0001 and 0002** have no
-`specs/` at all (tooling and presentation only) — since change 0004 each carries
-a `.openspec.yaml` with `skip_specs: true`, so `openspec validate --strict`
-passes and they archive as-is. **0003** holds full documents (`## Purpose` /
-`## Requirements`) under `specs/`, which `openspec validate --strict` rejects
-("not a delta section … ignored"). Before archiving it, rewrite each of its
-`specs/<capability>/spec.md` as a delta against the current baseline (copy
-whole requirement blocks under `## MODIFIED Requirements`, new ones under
-`## ADDED Requirements`), run `openspec validate <change-id> --strict`, then
-archive normally. Do not hand-fold and hand-move them — that bypasses the
-validator that keeps the baseline parseable.
+`specs/` at all (tooling and presentation only) and carry `skip_specs: true`
+since change 0004; 0002 was archived on 2026-10-28, 0001 archives once its
+deferred items close. **0003**'s `specs/` were full documents; on 2026-10-28
+they were converted to deltas — no requirement name collides with the baseline,
+so each file is `## ADDED Requirements` only (the old `## Purpose` paragraphs
+moved to 0003's `design.md`), and `openspec validate 0003-runtime-integrity
+--strict` passes. Several of those requirements **refine** a baseline one under
+a new name (e.g. access-code reveal, pay-as-you-go pricing), so after a plain
+archive both would sit in the baseline: before archiving 0003, turn each such
+pair into a `## MODIFIED Requirements` block (section 8 of its `tasks.md`). Do not
+hand-fold and hand-move a change — that bypasses the validator that keeps the
+baseline parseable.
 
 3. **A change is archived whole.** Do not archive part of a multi-capability
    change while leaving the rest open. If a change touched

@@ -1,6 +1,6 @@
 /**
  * Icon registry for the landing page — Phosphor Icons, duotone weight
- * (decision: openspec/changes/0002-landing-page-redesign/design.md §3).
+ * (decision: openspec/changes/archive/2026-10-28-0002-landing-page-redesign/design.md §3).
  *
  * Content in `ar.ts` references icons by *name* (a plain string) so the copy
  * file stays serialisable for a future `en.ts`, and so

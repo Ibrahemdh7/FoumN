@@ -160,3 +160,18 @@ them.
   ولا تكلّف وكيلاً عادياً بهذا الدور.
 - كل وكيل يبدأ عمله بقراءة `CONTRACT.md` (إن وُجد للمهمة الحالية) أو `openspec/project.md`
   و`AGENTS.md` قبل أي كتابة.
+
+## حيث يغلب `AGENTS.md` نصّ الوكيل المورَّد
+
+الملفات المورَّدة لا تُعدَّل محلياً (`.claude/README.md`)، فتعارضاتها المعروفة مع قواعد FoumN
+مسجّلة هنا. عند إطلاق أحد هذه الوكلاء انقل له السطر المعنيّ صراحةً في مهمته:
+
+| الوكيل | نصّه المورَّد (`b37b5bb`) | ما يطبَّق في FoumN |
+|---|---|---|
+| `engineering-identity-access-engineer` | يتجنّب دوال `SECURITY DEFINER` المميّزة | دوال الانتقال وكشف كود الدخول `SECURITY DEFINER` **عمداً** (الثابت 6) — بـ`search_path` مثبّت وتحقّق من الحالة السابقة، ومُختبَرة بـpgTAP |
+| `engineering-git-workflow-master` | أمثلة `git push` وفروع `feat/*` | فروع `claude/<slug>`، و`git push` بإذن المؤسس فقط |
+| `engineering-i18n-engineer` | أمثلة `timeZone: 'UTC'` و«منطقة المستخدم» | كل نافذة ومهلة بتوقيت `Asia/Riyadh` عبر `packages/core/src/time` (الثابت 4)؛ ولا تبعية جديدة (`@formatjs/*`) بلا إذن |
+| `engineering-frontend-developer` | مثال جدول افتراضي بـ`left: 0` | خصائص منطقية فقط (`inset-inline-start`) — الثابت 2 |
+| `engineering-database-reliability-engineer` | مثال backfill بـ`UPDATE … SET status` مباشر | حالة المهمة وسعرها عبر دوال RPC فقط (الثابت 6) |
+| `engineering-devops-automator` · `security-secrets-credential-engineer` | أمثلة workflows (`actions/checkout@v3`، gitleaks) | تعديل `.github/workflows/` بإذن المؤسس، وبإصدارات `ci.yml` القائمة |
+| `testing-evidence-collector` | لم يعد يفرض «3–5 مشكلات» ولا «فشل افتراضي»؛ أضاف حالتي NOT DETERMINED / NOT TESTED | البوابة الصارمة قبل «منجز» تبقى `testing-reality-checker` |

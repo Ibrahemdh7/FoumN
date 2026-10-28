@@ -93,10 +93,12 @@ and `PROGRESS.md` is updated per the Definition of Done in
 `openspec validate --specs --strict` and add a dated line to `PROGRESS.md`'s
 «سجل التحديثات».
 
-**Legacy changes:** 0001 and 0002 have no specs (`skip_specs: true`) and
-archive as-is. **0003** holds full-document specs, not deltas — convert them
-first, exactly as `openspec/changes/README.md` describes. Don't hand-fold and
-hand-move them.
+**Legacy changes:** 0001 has no specs (`skip_specs: true`) and archives
+as-is; 0002 is already archived. **0003**'s specs are already deltas
+(`## ADDED Requirements`, converted 2026-10-28) — don't convert them again.
+Before archiving it, reconcile the ADDED requirements that refine a baseline
+one into `## MODIFIED` blocks, as `openspec/changes/README.md` describes.
+Don't hand-fold and hand-move a change.
 
 ## Directory reference
 

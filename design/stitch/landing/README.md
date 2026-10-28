@@ -14,6 +14,6 @@
 احتاج قسم إضافي أو حذف قسم، سجّله في "أسئلة مفتوحة" داخل `home/spec.md` قبل اعتماده.
 
 **المرجع البصري الحالي (2026-09-20):** لا يوجد تصميم Stitch لهذه الصفحة بعد؛ التنفيذ الحالي هو
-المرجع، وعقده التصميمي في `openspec/changes/0002-landing-page-redesign/visual-direction.md`
+المرجع، وعقده التصميمي في `openspec/changes/archive/2026-10-28-0002-landing-page-redesign/visual-direction.md`
 (الموتيف «قوس الجاهزية»، أيقونات Phosphor duotone، الرسوم SVG من التوكنز). أي تصميم Stitch لاحق
 يبدأ من هناك ويُقاس عليه، لا على القالب المسطّح السابق.

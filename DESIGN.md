@@ -342,11 +342,9 @@ Stitch يقرأ نظاماً واحداً من رأس الملف (الفاتح)�
 (أزرار، عناصر تفاعلية) · `lg=16px` (بطاقات، أوراق) · `full=9999px` (شارات الحالة، صور
 العمّال الدائرية). لا تخلط حواف حادة وناعمة في نفس الشاشة.
 
-> ⚠️ **انجراف معروف:** هذا السلّم **غير موصول بعد** بمتغيّرات Tailwind `--radius-*` في
-> `tokens.css`، فـ`@foumn/ui` يرسم اليوم قيم Tailwind 4 الافتراضية: الزر `rounded-md` = 6px،
-> والبطاقة `rounded-lg` = 8px. الربط بند متابعة (التغيير 0004، 6.5) لأنه يغيّر شكل كل الشاشات
-> ويحتاج تحقّقاً بصرياً. حتى ذلك الحين: نفّذ بمكوّنات `@foumn/ui` كما هي، ولا تكتب
-> `rounded-[12px]` يدوياً لمطابقة تصميم Stitch.
+في الكود: `--fn-radius-sm|md|lg|full` في `tokens.css`، وأصناف Tailwind `rounded-sm|md|lg` هي
+هذا السلّم نفسه (`rounded-full` دائري أصلاً). اكتب الصنف، لا `rounded-[12px]`.
+`rounded-xl|2xl` خارج السلّم — قيم Tailwind الافتراضية، تستعملها الصفحة التسويقية فقط.
 
 ## Components
 
@@ -394,7 +392,7 @@ Stitch يقرأ نظاماً واحداً من رأس الملف (الفاتح)�
 و`ease-out`. أي حركة تتجاوز ذلك تحتاج مبرراً موثّقاً في `spec.md` الخاص بالشاشة، وتُعطَّل
 بالكامل عند `prefers-reduced-motion` (`@layer base` في `tokens.css`). **استثناء الموقع
 التسويقي** (حركة سردية بمكتبة Motion داخل `MotionConfig reducedMotion="user"`، ولا `Reveal`
-على نص الـ Hero): موثّق في `openspec/changes/0002-landing-page-redesign/design.md`.
+على نص الـ Hero): موثّق في `openspec/changes/archive/2026-10-28-0002-landing-page-redesign/design.md`.
 
 ### الوصولية
 

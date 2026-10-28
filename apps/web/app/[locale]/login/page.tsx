@@ -110,7 +110,7 @@ export default function LoginPage() {
                   dir="ltr"
                   autoComplete="tel"
                   placeholder={t("phonePlaceholder")}
-                  className="min-h-touch rounded-md border border-line bg-surface px-3 text-start text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="min-h-touch rounded-sm border border-line bg-surface px-3 text-start text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 />
                 {phoneForm.formState.errors.phone ? (
                   <span className="text-xs text-status-failed-text">{t("phoneInvalid")}</span>
@@ -137,7 +137,7 @@ export default function LoginPage() {
                   maxLength={6}
                   autoComplete="one-time-code"
                   placeholder={t("otpPlaceholder")}
-                  className="min-h-touch rounded-md border border-line bg-surface px-3 text-center text-lg tracking-[0.5em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="min-h-touch rounded-sm border border-line bg-surface px-3 text-center text-lg tracking-[0.5em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 />
                 {otpForm.formState.errors.code ? (
                   <span className="text-xs text-status-failed-text">{t("otpInvalid")}</span>

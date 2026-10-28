@@ -1,31 +1,11 @@
-## Purpose
-
-Task execution is where the only durable record of a turnover is made: the moments a
-worker reports as they progress, and the photos they take before and after. Once a task
-closes, that record is what every later claim is settled against — a damage charge, a
-re-clean, a dispute, an invoice. So this capability has to guarantee not only that a
-worker can do the job from a phone, but that the record of the job cannot be quietly
-altered, duplicated, or hidden from the worker who has to do it.
-
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Task photos cannot be altered or deleted after the task is completed
 
 The system SHALL reject any attempt by a worker to replace or delete a photo attached to
 a task once that task has reached `completed`, and SHALL keep rejecting it for every
 status the task reaches afterwards, including `verified`, `billed`, `disputed`,
-`escalated` and `cancelled`. The system SHALL accept a worker's replacement or deletion
-of a photo that worker captured themselves while the task is still `in_progress`, and
-SHALL record every such replacement or deletion in the task's history with who did it
-and when.
-
-#### Scenario: Worker retakes a blurry "before" photo mid-task
-
-- **WHEN** a worker who has captured 6 "before" photos on a task that is `in_progress`
-  deletes one blurry photo and captures a replacement
-- **THEN** the replacement is accepted and the "before" set still counts 6 photos
-- **AND** both the deletion and the replacement appear in the task's history against that
-  worker
+`escalated` and `cancelled`.
 
 #### Scenario: Worker tries to delete an "after" photo of a completed task
 
@@ -47,6 +27,20 @@ and when.
   its "before" and "issue" photos
 - **THEN** every photo captured for that task is still present and identical to what was
   captured at the time
+
+### Requirement: A worker may correct their own photos while the task is in progress, and every correction is logged
+
+The system SHALL accept a worker's replacement or deletion of a photo that worker
+captured themselves while the task is still `in_progress`, and SHALL record every such
+replacement or deletion in the task's history with who did it and when.
+
+#### Scenario: Worker retakes a blurry "before" photo mid-task
+
+- **WHEN** a worker who has captured 6 "before" photos on a task that is `in_progress`
+  deletes one blurry photo and captures a replacement
+- **THEN** the replacement is accepted and the "before" set still counts 6 photos
+- **AND** both the deletion and the replacement appear in the task's history against that
+  worker
 
 ### Requirement: Evidence outlives the worker's access to it
 
