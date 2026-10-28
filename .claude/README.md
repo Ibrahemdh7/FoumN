@@ -74,7 +74,7 @@ Generated sets update by command, not by copy:
   deletes that filename unread; the process doc is `openspec/WORKFLOW.md`.
 - **Supabase skills:** the `skills` CLI with `/skills-lock.json`.
 
-Rejected install routes (see `openspec/changes/0004-agent-tooling-baseline/design.md`):
+Rejected install routes (see `openspec/changes/archive/2026-10-28-0004-agent-tooling-baseline/design.md`):
 `ui-ux-pro-max-cli init --ai claude` (writes a 55 KB SKILL.md plus six extra
 skills that compete with `DESIGN.md`), and symlinking `.claude/skills/*` to
 `.agents/skills/*` (the main checkout's links are absolute paths, so they break in
