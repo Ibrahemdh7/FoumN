@@ -75,6 +75,18 @@ jobs:
           OPENSPEC_TELEMETRY: "0"
         run: npx --yes @fission-ai/openspec@1.15.0 validate --all --strict --no-interactive
 
+      # .claude/skills/supabase* نسخة متعقَّبة من .agents/skills (مصدر skills CLI
+      # و/skills-lock.json) لأن Claude Code لا يقرأ .agents/ — والروابط الرمزية
+      # السابقة كانت مسارات مطلقة لا تعمل خارج جهاز واحد. نسختان = مصدران
+      # للحقيقة يتباعدان بصمت (LESSONS القاعدة 21)، فهذه الخطوة تفشل عند أي فرق.
+      - name: Supabase skill mirrors match .agents/skills
+        run: |
+          set -euo pipefail
+          for s in supabase supabase-postgres-best-practices; do
+            diff -r ".agents/skills/$s" ".claude/skills/$s"
+          done
+          echo "مرآتا مهارات supabase مطابقتان."
+
       # supabase/migrations/ مُخرَج مولَّد بالكامل من packages/db/sql/ (راجع
       # supabase/README.md). لا شيء كان يفرض تزامنهما — وفي 2026-09-20 وُجدت
       # نسخة بائدة من دالة كشف كود الباب هناك تحمل ثغراتها الثلاث كاملةً،
