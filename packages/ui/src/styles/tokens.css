@@ -21,6 +21,14 @@
  * block from firing once a `data-theme="light"` override is present.
  */
 
+/*
+ * Apps only auto-scan their own directory, and they reach @foumn/ui through
+ * a node_modules symlink that Tailwind skips — so without this, a class used
+ * only inside a shared component (Card's `rounded-lg`, TaskCard's `w-fit`,
+ * most StatusBadge colours) is never generated. Relative to this file.
+ */
+@source "../components";
+
 :root {
   /* Brand accent — turquoise. Primary brand colour + primary actions only. */
   --fn-accent: #0b7a85;
@@ -70,6 +78,16 @@
 
   /* Touch targets — worker app minimum, per CONTRACT.md / spec §08. */
   --fn-touch: 48px;
+
+  /*
+   * Corner radii — DESIGN.md "Shapes" / foumn-tokens.json `radii`:
+   * sm for inputs and square badges, md for buttons and interactive
+   * elements, lg for cards and sheets, full for status pills and avatars.
+   */
+  --fn-radius-sm: 8px;
+  --fn-radius-md: 12px;
+  --fn-radius-lg: 16px;
+  --fn-radius-full: 9999px;
 
   /*
    * Font stacks. The actual font files are loaded by each app via
@@ -219,6 +237,14 @@
   --font-mono: var(--fn-font-mono);
 
   --spacing-touch: var(--fn-touch);
+
+  /* `rounded-sm|md|lg` → the FoumN scale. `rounded-full` is left alone: it
+     is already Tailwind's static `calc(infinity * 1px)`. `rounded-xl|2xl`
+     keep Tailwind's values — they sit outside the DESIGN.md scale and the
+     landing's BorderBeam depends on `--radius-2xl` as is. */
+  --radius-sm: var(--fn-radius-sm);
+  --radius-md: var(--fn-radius-md);
+  --radius-lg: var(--fn-radius-lg);
 }
 
 /*

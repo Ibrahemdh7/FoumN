@@ -98,9 +98,9 @@ function ReportMockup() {
               key={item.label}
               delay={0.2 + index * 0.12}
               y={6}
-              className="flex items-center gap-2 rounded-lg bg-surface px-2.5 py-2 text-xs text-ink shadow-sm"
+              className="flex items-center gap-2 rounded-sm bg-surface px-2.5 py-2 text-xs text-ink shadow-sm"
             >
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-status-done-soft text-status-done-text">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-status-done-soft text-status-done-text">
                 <InlineIcon icon="Check" size={12} />
               </span>
               <InlineIcon icon={item.icon} size={16} className="text-accent" />
@@ -110,7 +110,7 @@ function ReportMockup() {
         </ul>
 
         <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-kit/30 bg-kit-soft px-2.5 py-2">
-          <span className="size-9 shrink-0 overflow-hidden rounded-lg bg-surface/70">
+          <span className="size-9 shrink-0 overflow-hidden rounded-sm bg-surface/70">
             <KitScene label={evidence.kitLabel} />
           </span>
           <div className="min-w-0">
@@ -124,7 +124,7 @@ function ReportMockup() {
           <span
             role="img"
             aria-label={evidence.qrAria}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink"
+            className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-surface-2 text-ink"
           >
             <InlineIcon icon={evidence.invoiceIcon} size={24} />
           </span>
