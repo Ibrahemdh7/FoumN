@@ -34,17 +34,19 @@ into repeatable skills and slash commands. Project rules live in `/AGENTS.md`
 | Set | Source | Pin | Imported | Install method |
 |---|---|---|---|---|
 | Superpowers (15 skills) | [obra/superpowers](https://github.com/obra/superpowers) (MIT) | **v7.0.1** · `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b` | 2026-10-27 | copy `skills/<name>/` wholesale |
-| Agents — 66 original | [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) (MIT) | `ad9264e309bd5e5422c04784372d7841b1e5d604` (2026-09-12) | 2026-09-17 | copy `<division>/<file>.md` |
-| Agents — `quality/specialized-codebase-archaeologist.md`, `security/security-ai-generated-code-auditor.md` | same | `b37b5bb33b78f2c1d6567d98e25ca818e3259219` (2026-10-25) | 2026-10-27 | same |
+| Agents — all 68 | [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) (MIT) | `b37b5bb33b78f2c1d6567d98e25ca818e3259219` (2026-10-25) | 2026-10-28 (66 original from 2026-09-17 bumped from `ad9264e`; the 2 review agents added 2026-10-27) | copy `<division>/<file>.md` |
 | OpenSpec skills + `/opsx:*` | [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) (MIT) | CLI **1.15.0** (`generatedBy` in each SKILL.md) | 2026-10-27 | `openspec init --tools claude --profile core --language ar` |
 | UI/UX Pro Max | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT) | `main` · `28b3b8dee8c976df4fa3e94aed4e092ad43fcb03` (after v2.15.0, incl. fix #548) | 2026-10-27 | copy `.claude/skills/ui-ux-pro-max/` + path patch |
 | Supabase (2 skills) | [supabase/agent-skills](https://github.com/supabase/agent-skills) | hashes in `/skills-lock.json` | 2026-09-20 | `npx skills` → `.agents/skills/` |
 
 Upstream mapped our divisions as: `testing/` → `quality/`, `project-management/` and
 some `specialized/` → `ops/`, `marketing/` and `finance/` → `business/`. Match by
-**filename** when diffing. At the latest check, 29 of the 66 original agents had
-changed upstream (`ad9264e` → `b37b5bb`); they stay pinned until someone reviews that
-diff (OpenSpec change 0004, follow-up 6.1).
+**filename** when diffing (and `diff --strip-trailing-cr` — the Windows checkout is
+CRLF, upstream is LF, so a plain `cmp` reports every file as changed). The
+`ad9264e` → `b37b5bb` bump (29 files, 2026-10-28) was read in full first: no `name:`
+changed, one `description:` did (`testing-evidence-collector`). Where an upstream
+example contradicts a FoumN rule, the override is listed in `agents/INDEX.md` →
+«حيث يغلب `AGENTS.md`» — never patched into the vendored file.
 
 **The one local patch to a vendored file:** `skills/ui-ux-pro-max/SKILL.md` — every
 `"${CLAUDE_PLUGIN_ROOT}/.claude/skills/ui-ux-pro-max/scripts/search.py"` becomes
