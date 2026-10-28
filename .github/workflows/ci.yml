@@ -66,6 +66,15 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # المواصفات الأساسية وكل تغيير نشط تحت openspec/changes يمرّان بالفحص
+      # الصارم. صيغة الدلتا تُقرأ آلياً عند `/opsx:archive`، فتغيير مكسور
+      # اليوم يكسر الأساس يوم أرشفته. الإصدار مثبّت على ما في .claude/README.md
+      # (مولِّد مهارات openspec-* وأوامر /opsx:*) — ارفعهما معاً.
+      - name: OpenSpec specs and changes validate (strict)
+        env:
+          OPENSPEC_TELEMETRY: "0"
+        run: npx --yes @fission-ai/openspec@1.15.0 validate --all --strict --no-interactive
+
       # supabase/migrations/ مُخرَج مولَّد بالكامل من packages/db/sql/ (راجع
       # supabase/README.md). لا شيء كان يفرض تزامنهما — وفي 2026-09-20 وُجدت
       # نسخة بائدة من دالة كشف كود الباب هناك تحمل ثغراتها الثلاث كاملةً،
