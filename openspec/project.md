@@ -85,13 +85,15 @@ Kranal-managed Postgres/S3 monolith specifically to avoid running Supabase's
 2026-09-18**:
 
 - **App hosting:** Kranal (Next.js monolith in Docker), unchanged.
-- **Database:** Supabase-managed Postgres, **self-hosted on Kranal**, region
-  Saudi Arabia 1 — not Kranal's own managed Postgres.
+- **Database:** Supabase Postgres on **CranL BaaS** — fully managed by CranL
+  inside the Kingdom (backups and upgrades are CranL's, assumption A10), region
+  Saudi Arabia 1 — not Kranal's own app-level Postgres. (The 2026-09-18 wording
+  "self-hosted on Kranal" was superseded by the BaaS decision; see `AGENTS.md`.)
 - **Object storage:** Supabase Storage — not raw S3.
 - **Scheduled jobs:** `pg_cron` + `pg_net` on Supabase, calling the same
   `/api/cron/*` route handlers over HTTP with a `CRON_SECRET` — not Kranal
   Schedules.
-- **Auth:** Supabase Auth (GoTrue), self-hosted in Saudi Arabia 1 — not
+- **Auth:** Supabase Auth (GoTrue) on CranL BaaS, Saudi Arabia 1 — not
   better-auth. Phone OTP is routed through GoTrue's Send SMS Hook to a local
   Saudi SMS gateway (Unifonic / Msegat), never a foreign SMS provider.
 - **RLS:** the 81 existing policies and the `app.role` / `app.user_id` /
@@ -170,7 +172,7 @@ Use these exact names everywhere — in specs, schema, code, and UI copy keys.
 ├── CLAUDE.md  AGENTS.md  PROGRESS.md  LESSONS.md  DESIGN.md
 ├── .github/workflows/ci.yml
 ├── .claude/{agents,skills,commands,settings.json}
-├── openspec/{project.md,AGENTS.md,specs/,changes/}   ← this directory
+├── openspec/{config.yaml,project.md,WORKFLOW.md,specs/,changes/}   ← this directory
 ├── apps/
 │   ├── web/        @foumn/web      — Next.js app, route groups (host)(partner)(worker)(ops)
 │   └── landing/    @foumn/landing  — Next.js marketing site
@@ -181,8 +183,9 @@ Use these exact names everywhere — in specs, schema, code, and UI copy keys.
 │   ├── i18n/       @foumn/i18n     — ar / en / ur message catalogs
 │   └── config/     @foumn/config   — shared tsconfig / eslint / tailwind presets
 ├── design/         — Google Stitch design intake + brand + tokens + handoff
-├── supabase/        — self-hosted Supabase config + SQL migrations (source of truth for RLS/functions/triggers)
-├── infra/supabase/  — self-hosted Supabase Docker Compose + Kong config
+├── supabase/        — Supabase CLI config + `migrations/` GENERATED from packages/db/sql (CI fails on drift — never hand-edit;
+│                      packages/db/sql is the source of truth for RLS/functions/triggers)
+├── infra/supabase/  — Compose/Kong/backup configs from the earlier self-hosting plan (production is CranL BaaS)
 ├── docs/            — product brief, ADRs, ops runbook
 └── scripts/
 ```
@@ -197,7 +200,8 @@ no build step; their `exports` point straight at `.ts` files, and
 ```bash
 npm run test                          # turbo: runs `test` in every package (vitest)
 npm run test --workspace=@foumn/core     # unit tests: iCal parser, turnover window/slack, dispatch ordering
-npm run test --workspace=@foumn/db       # pgTAP suite against a local Postgres in Docker
+npm run test --workspace=@foumn/db       # vitest unit tests for the db package
+npm run test:rls --workspace=@foumn/db   # pgTAP suite as the non-owner role foumn_app (DIRECT_URL or DATABASE_URL)
 npm run test:e2e --workspace=@foumn/web  # Playwright golden-path scenario (from M2 onward, gated in CI)
 npm run lint                          # turbo: eslint . in every package (includes the logical-properties rule)
 npm run typecheck                     # turbo: tsc --noEmit in every package
@@ -206,12 +210,13 @@ npm run typecheck                     # turbo: tsc --noEmit in every package
 Local database: `supabase start` (Supabase CLI) brings up Postgres + Auth +
 Storage locally; migrations live in `supabase/migrations/*.sql` and are
 applied in filename order. pgTAP runs in CI against a disposable Postgres
-container, not against the managed/self-hosted instance, because extension
-availability on the long-lived environment is unverified.
+container, and via `test:rls` against the live CranL BaaS instance as the
+non-owner role `foumn_app` (never as the owner — the owner bypasses RLS, so
+every isolation assertion would pass vacuously).
 
 ## Definition of done
 
-A feature is not done — and a change (see `openspec/AGENTS.md`) is not ready
+A feature is not done — and a change (see `openspec/WORKFLOW.md`) is not ready
 to archive — until:
 
 1. The relevant Vitest unit tests pass (iCal parsing, window/slack math,

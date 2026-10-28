@@ -1,0 +1,55 @@
+schema: spec-driven
+
+# يُحقن هذا السياق في كل طلب تخطيط من مهارات /opsx:* — أبقِه مختصراً (الحد 50KB).
+# السياق الكامل للمنتج في openspec/project.md، وقواعد الوكلاء في AGENTS.md (المرجع الوحيد).
+context: |
+  Language: ar
+  All artifacts must be written in ar.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  FoumN (فوم ان) is the turnover-operations layer for daily-rental apartments in
+  Saudi Arabia (first market: Al Madinah). Roles: host_owner, partner_admin,
+  worker, ops. Full product context: openspec/project.md. Agent rules: AGENTS.md.
+
+  Non-negotiables every artifact respects:
+  - Arabic-first, RTL-first UI; logical CSS properties only.
+  - Money is integer halalas, VAT 15% always included in the displayed price.
+  - Every window/slack/SLA computation runs in Asia/Riyadh via packages/core/src/time.
+  - No guest PII is ever stored; the iCal DESCRIPTION is stored as a hash only.
+  - Task state/price writes go only through RPC functions in packages/db/sql that
+    log to task_events. RLS is the isolation boundary, proven by pgTAP as the
+    non-owner role foumn_app — never as the table owner.
+
+  Capabilities (reuse these exact paths, never a near-duplicate):
+  calendar-sync, turnover-generation, dispatch, task-execution, host-portal,
+  partner-portal, billing-and-vat, kits-and-inventory, notifications,
+  ops-console, access-security.
+  Change ids: a 4-digit sequence plus a kebab slug (e.g. 0004-agent-tooling-baseline).
+  Changes 0001-0003 predate OpenSpec 1.x. 0001/0002 have no specs (skip_specs).
+  0003's specs/ hold full documents, not deltas; convert them to ADDED/MODIFIED
+  deltas before running /opsx:archive on it.
+
+rules:
+  proposal:
+    - "Why now: cite the trigger — a PROGRESS.md milestone item, a LESSONS.md rule, a Week-0 decision, or a production finding."
+    - "Impact: list the touched packages/apps/tables and every LESSONS.md rule the change relies on."
+    - "A tooling/docs-only change sets skip_specs: true in .openspec.yaml instead of inventing requirements."
+  specs:
+    - "Requirements describe externally observable behaviour only — never name a library, function, table or column."
+    - "Every role-visible behaviour names the role (host_owner / partner_admin / worker / ops) that sees or does it."
+    - "Money scenarios state amounts in halalas, VAT-inclusive; time scenarios state Asia/Riyadh local time."
+  design:
+    - "Record the rejected alternatives and why — this is where library, table and function names belong."
+    - "Any second copy of a truth (Drizzle schema vs raw SQL, docs vs code) names the guard (CI check, test, generator) that keeps the copies in sync."
+  tasks:
+    - "TDD order: every implementation task is preceded by the task that writes its failing test."
+    - "The last tasks always are: verification commands with their expected output, the PROGRESS.md update, a LESSONS.md entry if anything surprised, and a full-branch review (specialized-codebase-archaeologist) for multi-wave changes."
+
+operations:
+  apply:
+    guidance:
+      - "Load superpowers test-driven-development before writing implementation code, and verification-before-completion before checking any task off."
+      - "Never run npm install from a subagent — installs are orchestrator-only."
+  archive:
+    guidance:
+      - "Archive only after the tests pass and PROGRESS.md is updated; then add a dated line to the PROGRESS.md table 'سجل التحديثات'."

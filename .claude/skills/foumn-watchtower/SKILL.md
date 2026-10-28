@@ -160,9 +160,14 @@ acceptance criterion and its checklist items in `PROGRESS.md`:
 3. Never *uncheck* an item during a watchtower pass, even if you suspect a
    regression — report the suspected regression instead and let a human or
    the owning agent confirm before the box changes back.
-4. Update "الحالة الحالية" (the current-status paragraph at the top) only
+4. Update "الحالة الحالية" (the current-status paragraph) only
    if what it says has become stale relative to what you just verified —
    keep edits minimal and factual.
+5. Update the «اللوحة السريعة» table at the very top **first** — it is what
+   every agent reads before anything else (PROGRESS.md rule 1). Touch only
+   the rows whose status/evidence you just verified, set «آخر تحديث» to
+   today, and never write the literal Week-0 heading texts above their
+   sections (the `awk` range in `watchtower.sh` starts at the first match).
 
 ### 5. Risk
 

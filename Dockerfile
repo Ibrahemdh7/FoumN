@@ -7,7 +7,7 @@
 #   جذر المستودع و تقرأ Dockerfile الجذر. بناء @foumn/web بقي في
 #   Dockerfile.web إلى أن يُنشر (راجع infra/cranl/CONSTRAINTS.md).
 #
-# قيود كرانل المطبَّقة هنا: PORT محجوز ومحقون = 80 · لا أقراص دائمة ·
+# قيود كرانل المطبَّقة هنا: PORT محقون = 3000 (لا 80 — صُحّح 2026-09-20، راجع CONSTRAINTS.md قيد 4) · لا أقراص دائمة ·
 # 4 غيغابايت لكل تطبيق · البناء من Dockerfile لا Compose.
 
 ARG NODE_VERSION=22

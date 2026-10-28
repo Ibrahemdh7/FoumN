@@ -16,7 +16,8 @@
     ]
   },
   "env": {
-    "TZ": "Asia/Riyadh"
+    "TZ": "Asia/Riyadh",
+    "OPENSPEC_TELEMETRY": "0"
   },
   "enabledMcpjsonServers": [
     "supabase"

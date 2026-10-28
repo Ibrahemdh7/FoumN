@@ -8,6 +8,10 @@
 > إلى **Supabase ذاتي الاستضافة على كرانل** (منطقة Saudi Arabia 1). كل ملف أدناه يتأثر بهذا
 > القرار يشير إليه صراحة بصندوق تنبيه. التفاصيل الكاملة في
 > [`decisions/0001-modular-monolith-on-kranal.md`](./decisions/0001-modular-monolith-on-kranal.md).
+>
+> ⚠️ **تحديث لاحق:** «ذاتي الاستضافة» تجاوزه قرار **CranL BaaS** — Supabase مُدارة بالكامل من
+> كرانل داخل المملكة (النسخ الاحتياطي والترقيات مسؤوليتها). المرجع القائم: `AGENTS.md`
+> (قسم «البنية») و`infra/cranl/CONSTRAINTS.md`.
 
 - [`SETUP-WINDOWS.md`](./SETUP-WINDOWS.md) — تثبيت المستودع وتشغيله على ويندوز من الصفر
 

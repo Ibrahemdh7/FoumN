@@ -1,6 +1,6 @@
 # Agent Index — FoumN
 
-Full roster of the 66 vendored agents under `.claude/agents/<division>/`
+Full roster of the 68 vendored agents under `.claude/agents/<division>/`
 (from `github.com/msitarzewski/agency-agents`, MIT — see `.claude/README.md`
 for the pin/update process), each mapped to what it is actually for **on
 FoumN**, plus the four FoumN-specific agents under `.claude/agents/foumn/`.
@@ -48,7 +48,7 @@ them.
 | `engineering-code-reviewer` | engineering | مراجعة أي PR قبل الدمج — خصوصاً مسارات الحالة/RLS/الفوترة |
 | `engineering-data-engineer` | engineering | تحويل بيانات `seed.ts`، تحليل عينات iCal جاذر إن/Airbnb، تقارير التجربة (M5) |
 | `engineering-database-optimizer` | engineering | فهرسة `turnover_tasks`/`task_events`، أداء استعلامات لوحة العمليات تحت الحمل |
-| `engineering-database-reliability-engineer` | engineering | النسخ الاحتياطي/PITR الذاتي لـ Supabase على Kranal (بوابة M5) — مسؤوليتنا الكاملة الآن |
+| `engineering-database-reliability-engineer` | engineering | تمرين استعادة موثّق على CranL BaaS (النسخ الاحتياطي مُدار من كرانل — بوابة M5)، هجرات بلا توقف، تجمّع الاتصالات (Supavisor) |
 | `engineering-devops-automator` | engineering | `Dockerfile`، `docker-compose.yml`، `.github/workflows/ci.yml`، نشر Kranal |
 | `engineering-frontend-developer` | engineering | تنفيذ شاشات Next.js لأي دور بعد اعتماد `spec.md` — استدعِ `foumn-stitch-implementer` أولاً لشاشات Stitch تحديدًا |
 | `engineering-git-workflow-master` | engineering | استراتيجية الفروع لـ ~12 وكيل متوازٍ، حل تعارضات الدمج، انضباط `openspec/changes/` |
@@ -63,7 +63,7 @@ them.
 | `engineering-rapid-prototyper` | engineering | نماذج سريعة لتجربة تدفق جديد قبل كتابة `spec.md` رسمي |
 | `engineering-senior-developer` | engineering | قرارات تقنية عابرة للحزم، مراجعة معمارية لتغييرات M1–M5 الكبيرة |
 | `engineering-software-architect` | engineering | حدود الحزم (`core`/`db`/`ui`/`i18n`/`config`)، قرارات ADR في `docs/decisions/` |
-| `engineering-sre` | engineering | مراقبة إنتاج Kranal، تنبيهات SLA، خطة استجابة لحادثة تعطل Supabase الذاتي |
+| `engineering-sre` | engineering | مراقبة إنتاج Kranal، تنبيهات SLA، خطة استجابة لحادثة تعطل CranL BaaS (Supabase المُدارة) |
 | `engineering-technical-writer` | engineering | `docs/architecture/*`, `docs/operations/*`, تحديث ADRs |
 
 ### `ops/`
@@ -100,6 +100,7 @@ them.
 | `testing-evidence-collector` | quality | جمع أدلة الاختبار (تقارير Vitest/Playwright/pgTAP) قبل ادعاء الاكتمال |
 | `testing-performance-benchmarker` | quality | أداء لوحة العمليات تحت حمل التجربة، زمن استجابة تطبيق العامل بشبكة ضعيفة |
 | `testing-reality-checker` | quality | يرفض اعتماد أي تسليم بلا دليل فعلي — البوابة الأخيرة قبل "منجز" |
+| `specialized-codebase-archaeologist` | quality | **وكيل التدقيق والمراجعة المعتمد** — المراجعة الشاملة للفرع قبل الدمج: انحراف الوثيقة عن الكود، نسختان من حقيقة، وحدة المال (هللة/ريال)، معالجات تفترض أن غيرها سبقها (iCal/webhooks). قراءة فقط |
 | `testing-test-automation-engineer` | quality | سيناريو Playwright الذهبي في CI (بوابة M5)، بنية اختبارات pgTAP |
 
 ### `security/`
@@ -112,6 +113,7 @@ them.
 | `security-compliance-auditor` | security | تدقيق الامتثال PDPL/ZATCA (الفوترة الإلكترونية، QR، التسلسل) دوريًا |
 | `security-secrets-credential-engineer` | security | مفتاح تشفير `access_secret_encrypted` خارج القاعدة، أسرار `.env` والدوران |
 | `support-legal-compliance-checker` | security | مراجعة عقد الشريك (ترخيص، تأمين، سلم الإلغاء)، نشاط السجل التجاري |
+| `security-ai-generated-code-auditor` | security | تدقيق أمني لكود كتبه وكلاء على Next.js + Supabase: سياسات `USING (true)`، مفاتيح `service_role`/`NEXT_PUBLIC_*` في العميل، أدوار من `user_metadata`. قراءة فقط، ولا «أُصلح» بلا إعادة فحص |
 
 ### `foumn/` (FoumN-specific — authored in this repo, not vendored)
 
@@ -136,12 +138,15 @@ them.
 | تصميم شاشة من Stitch (تنفيذ كود) | `.claude/agents/foumn/foumn-stitch-implementer.md` |
 | تصميم شاشة جديدة (قبل Stitch) | `.claude/agents/design/design-ui-designer.md` ثم `.claude/agents/design/design-ui-finish-gate-reviewer.md` |
 | مراجعة كود (PR عام) | `.claude/agents/engineering/engineering-code-reviewer.md` |
+| **المراجعة الشاملة للفرع قبل الدمج** (إلزامية لأي تغيير بأكثر من موجة — القاعدة 22 في `LESSONS.md`) | `.claude/agents/quality/specialized-codebase-archaeologist.md` |
+| تنفيذ إصلاح محصور بلا توسيع نطاق | `.claude/agents/engineering/engineering-minimal-change-engineer.md` |
+| تدقيق أمني لكود مولَّد (RLS، أسرار، حدود العميل) | `.claude/agents/security/security-ai-generated-code-auditor.md` + `.claude/agents/foumn/foumn-rls-guardian.md` |
 | اختبارات (Vitest/Playwright/pgTAP) | `.claude/agents/quality/testing-test-automation-engineer.md` + `.claude/agents/quality/testing-reality-checker.md` قبل الاعتماد النهائي |
 | عمليات التجربة (M5: حيّان، شريكان، 8 مضيفين) | `.claude/agents/ops/operations-manager.md` + `.claude/agents/product/product-manager.md` |
 | التسعير (سلم الإلغاء، الحقيبة، price book) | `.claude/agents/business/specialized-pricing-analyst.md` |
 | الامتثال PDPL/ZATCA | `.claude/agents/security/security-compliance-auditor.md` + `.claude/agents/security/data-privacy-officer.md` |
 | تسويق الإطلاق (Landing Page، حملة التجربة) | `.claude/agents/business/marketing-content-creator.md` + `.claude/agents/business/marketing-growth-hacker.md` |
-| النسخ الاحتياطي/PITR الذاتي (بوابة M5) | `.claude/agents/engineering/engineering-database-reliability-engineer.md` |
+| تمرين الاستعادة على CranL BaaS (بوابة M5) | `.claude/agents/engineering/engineering-database-reliability-engineer.md` |
 | مراقبة صحة الريبو والتقدم (مستمرة) | مهارة `.claude/skills/foumn-watchtower/SKILL.md` (ليست وكيلاً — راجع القسم التالي) |
 
 ## اصطلاح الإطلاق (launch convention)
