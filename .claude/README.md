@@ -78,6 +78,11 @@ Generated sets update by command, not by copy:
   wholesale copy of each folder (what Claude Code reads). CI's «Supabase skill mirrors»
   step fails if the two differ. The CLI's own `.claude/skills` symlinks are absolute
   paths — delete them, never commit them.
+  **One-time, in any checkout made before 2026-10-28** (the main one has them): the
+  two names are still links there, and git will not write tracked files through a
+  link. Before pulling, remove the links themselves — the content lives on in
+  `.agents/skills/`: `rm .claude/skills/supabase .claude/skills/supabase-postgres-best-practices`
+  (no trailing slash, so only the links go).
 
 Rejected install routes (see `openspec/changes/archive/2026-10-28-0004-agent-tooling-baseline/design.md`):
 `ui-ux-pro-max-cli init --ai claude` (writes a 55 KB SKILL.md plus six extra

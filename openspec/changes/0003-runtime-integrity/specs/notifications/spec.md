@@ -1,12 +1,3 @@
-## Purpose
-
-Make notification delivery honest. A scheduled run that cannot deliver says so
-instead of reporting success, a backlog that stops draining becomes visible to
-ops within minutes, a retry never turns into a second message for the
-recipient, an alert that keeps failing eventually stops instead of repeating
-forever, and the secret that authorises scheduled delivery is not readable by
-everyone who connects.
-
 ## ADDED Requirements
 
 ### Requirement: A scheduled delivery run that cannot dispatch reports failure

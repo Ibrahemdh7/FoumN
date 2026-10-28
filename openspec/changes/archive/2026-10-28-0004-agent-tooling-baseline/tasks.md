@@ -44,7 +44,7 @@
 
 - [x] 6.1 ترقية 29 وكيلاً تغيّرت في agency-agents (`ad9264e` ← `b37b5bb`) بمراجعة الفروق — الفرق قُرئ كاملاً، الـ68 تطابق `b37b5bb` (صفر فروق)، التعارضات في `agents/INDEX.md` «حيث يغلب `AGENTS.md`»
 - [x] 6.2 تحويل مواصفات 0003 إلى صيغة الدلتا قبل أرشفته (0001/0002: `skip_specs` — أُنجز هنا) — `## ADDED Requirements` في الملفات الأربعة؛ `openspec validate 0003-runtime-integrity --strict` يمرّ
-- [x] 6.3 حارس CI: `openspec validate --specs --strict` (المواصفات الأساسية تمرّ اليوم) — صار `validate --all --strict` (المواصفات والتغييرات النشطة، 15/15)
+- [x] 6.3 حارس CI: `openspec validate --specs --strict` (المواصفات الأساسية تمرّ اليوم) — صار `validate --all --strict` (المواصفات والتغييرات النشطة؛ 15/15 يومها، والعدد يتغيّر مع كل أرشفة)
 - [x] 6.4 (المؤسس) تحديث الإضافتين العامتين `superpowers` (6.1.1) و`ui-ux-pro-max` (2.5.0) — `claude plugin update`: 7.0.0 و2.15.0
 - [x] 6.5 ربط سلّم الحواف (`rounded` 8/12/16) بمتغيّرات Tailwind `--radius-*` في `tokens.css` — نُفّذ في التغيير `0005-radius-tokens` (اختبار تطابق + لقطات قبل/بعد)
 - [x] 6.6 مهارتا supabase مرآتهما في `.claude/skills/` مُستثناة من git — الاستنساخ الجديد والجلسة السحابية لا تريانهما في Claude Code — نسخة متعقَّبة + خطوة CI تفشل عند الانجراف

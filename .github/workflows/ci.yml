@@ -66,27 +66,6 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      # المواصفات الأساسية وكل تغيير نشط تحت openspec/changes يمرّان بالفحص
-      # الصارم. صيغة الدلتا تُقرأ آلياً عند `/opsx:archive`، فتغيير مكسور
-      # اليوم يكسر الأساس يوم أرشفته. الإصدار مثبّت على ما في .claude/README.md
-      # (مولِّد مهارات openspec-* وأوامر /opsx:*) — ارفعهما معاً.
-      - name: OpenSpec specs and changes validate (strict)
-        env:
-          OPENSPEC_TELEMETRY: "0"
-        run: npx --yes @fission-ai/openspec@1.15.0 validate --all --strict --no-interactive
-
-      # .claude/skills/supabase* نسخة متعقَّبة من .agents/skills (مصدر skills CLI
-      # و/skills-lock.json) لأن Claude Code لا يقرأ .agents/ — والروابط الرمزية
-      # السابقة كانت مسارات مطلقة لا تعمل خارج جهاز واحد. نسختان = مصدران
-      # للحقيقة يتباعدان بصمت (LESSONS القاعدة 21)، فهذه الخطوة تفشل عند أي فرق.
-      - name: Supabase skill mirrors match .agents/skills
-        run: |
-          set -euo pipefail
-          for s in supabase supabase-postgres-best-practices; do
-            diff -r ".agents/skills/$s" ".claude/skills/$s"
-          done
-          echo "مرآتا مهارات supabase مطابقتان."
-
       # supabase/migrations/ مُخرَج مولَّد بالكامل من packages/db/sql/ (راجع
       # supabase/README.md). لا شيء كان يفرض تزامنهما — وفي 2026-09-20 وُجدت
       # نسخة بائدة من دالة كشف كود الباب هناك تحمل ثغراتها الثلاث كاملةً،
@@ -263,6 +242,44 @@ jobs:
         # run here that had been made as the owner would be worse than no test
         # at all, which is why the role separation above is not optional.
         run: npm run test:rls --workspace=@foumn/db
+
+  # حرّاس المستودع في وظيفة مستقلة لا خطوات في الوظيفة الأولى: فشل خطوة يتخطّى كل
+  # ما بعدها، فعثرة سجلّ npm في `npx` كانت ستُخفي نتيجة الاختبارات وpgTAP — وهذا
+  # بالضبط ما يتجنّبه ترتيب الوظيفة الأولى (الاختبارات قبل خطوات القاعدة).
+  repo-guards:
+    name: OpenSpec & skill mirrors
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # المواصفات الأساسية وكل تغيير نشط تحت openspec/changes يمرّان بالفحص
+      # الصارم. صيغة الدلتا تُقرأ آلياً عند `/opsx:archive`، فتغيير مكسور
+      # اليوم يكسر الأساس يوم أرشفته. الإصدار مثبّت على ما في .claude/README.md
+      # (مولِّد مهارات openspec-* وأوامر /opsx:*) — ارفعهما معاً.
+      - name: OpenSpec specs and changes validate (strict)
+        env:
+          OPENSPEC_TELEMETRY: "0"
+        run: npx --yes @fission-ai/openspec@1.15.0 validate --all --strict --no-interactive
+
+      # .claude/skills/supabase* نسخة متعقَّبة من .agents/skills (مصدر skills CLI
+      # و/skills-lock.json) لأن Claude Code لا يقرأ .agents/ — والروابط الرمزية
+      # السابقة كانت مسارات مطلقة لا تعمل خارج جهاز واحد. نسختان = مصدران
+      # للحقيقة يتباعدان بصمت (LESSONS القاعدة 21)، فهذه الخطوة تفشل عند أي فرق.
+      # `if: !cancelled()`: تُشغَّل ولو فشل فحص OpenSpec، فلا يُخفي حارسٌ حارساً.
+      - name: Supabase skill mirrors match .agents/skills
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          for s in supabase supabase-postgres-best-practices; do
+            diff -r ".agents/skills/$s" ".claude/skills/$s"
+          done
+          echo "مرآتا مهارات supabase مطابقتان."
 
   build:
     name: Build

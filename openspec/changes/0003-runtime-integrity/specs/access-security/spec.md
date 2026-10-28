@@ -1,16 +1,3 @@
-## Purpose
-
-Make per-row isolation something the system proves rather than something it
-assumes. The live deployment answers requests from the public internet, so
-isolation is the only wall between a stranger and every host's and partner's
-data. This change closes the ways that wall is currently bypassable: a caller
-running with authority that exempts it from isolation, an empty identity that
-opens instead of closes, a convenience listing that shows more than the direct
-read, a door code that stays readable long after the job ends, a worker who can
-author the very condition that unlocks that code, self-service edits that reach
-system-assigned standing, and a phone number accepted as an identity with no
-one-time code ever delivered or verified.
-
 ## ADDED Requirements
 
 ### Requirement: No user-facing request is served with isolation-bypassing authority

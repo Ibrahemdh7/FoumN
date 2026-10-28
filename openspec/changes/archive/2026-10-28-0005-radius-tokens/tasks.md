@@ -45,7 +45,7 @@
       (469 اختباراً) خضراء؛ `next build` ينجح للتطبيقين
 - [x] 5.2 `openspec validate 0005-radius-tokens --strict` يمرّ
 - [x] 5.3 إزالة ملاحظة «انجراف معروف» من `DESIGN.md` → Shapes
-- [x] 5.4 تعليم البند 6.5 في `openspec/changes/0004-agent-tooling-baseline/tasks.md`
+- [x] 5.4 تعليم البند 6.5 في `openspec/changes/archive/2026-10-28-0004-agent-tooling-baseline/tasks.md`
 - [x] 5.5 سطر في سجل `PROGRESS.md`، ومُدخل `LESSONS.md` (Tailwind لا يفحص الحزم المرتبطة)
 - [x] 5.6 أرشفة هذا التغيير بعد الدمج (`/opsx:archive`) — دُمج في فرع `claude/super-power-ui-ux-skills-73e058` وأُرشف 2026-10-28 بعد typecheck 7/7 · lint 7/7 · 474 اختباراً · `next build` للتطبيقين، وقياس الحواف المحسوبة على الصفحة التسويقية (8/16px)
 

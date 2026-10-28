@@ -1,12 +1,3 @@
-## Purpose
-
-Task execution is where the only durable record of a turnover is made: the moments a
-worker reports as they progress, and the photos they take before and after. Once a task
-closes, that record is what every later claim is settled against — a damage charge, a
-re-clean, a dispute, an invoice. So this capability has to guarantee not only that a
-worker can do the job from a phone, but that the record of the job cannot be quietly
-altered, duplicated, or hidden from the worker who has to do it.
-
 ## ADDED Requirements
 
 ### Requirement: Task photos cannot be altered or deleted after the task is completed

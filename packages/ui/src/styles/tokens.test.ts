@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 const read = (path: string) =>
   readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
-const css = read("./tokens.css");
+/** Comments stripped, so a commented-out declaration or `@source` cannot satisfy a check. */
+const css = read("./tokens.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const tokens = JSON.parse(read("../../../../design/tokens/foumn-tokens.json")) as {
   radii: Record<string, number | string>;
 };

@@ -42,7 +42,7 @@
 ## Impact
 
 - **ملفات:** `packages/ui/src/styles/tokens.css`، `packages/ui/src/styles/tokens.test.ts`
-  (جديد)، `DESIGN.md`، `openspec/changes/0004-agent-tooling-baseline/tasks.md` (6.5)،
+  (جديد)، `DESIGN.md`، `openspec/changes/archive/2026-10-28-0004-agent-tooling-baseline/tasks.md` (6.5)،
   `PROGRESS.md`، وربما مكوّنات في `apps/landing` إن انكسر تدرّج الحواف فيها (`design.md`).
 - **أسطح مرئية:** كل مكوّن `@foumn/ui` بـ`rounded-md`/`rounded-lg`/`rounded` (زر، بطاقة،
   `TaskCard`، `WorkerCard`، حقول، `IssueButton`، `PhotoGrid`، `Skeleton`، `LangSwitch`)،
