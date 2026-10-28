@@ -6,7 +6,7 @@ organization per week, a real pay-as-you-go base price per unit type instead
 of a surcharge standing in for it, a surcharge counted once, a partial credit
 that actually reduces the bill, and VAT that stays inside the price.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: A verified turnover is billed exactly once, however many times it reaches verified
 

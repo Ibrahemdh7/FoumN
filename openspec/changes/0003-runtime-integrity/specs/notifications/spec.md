@@ -7,7 +7,7 @@ recipient, an alert that keeps failing eventually stops instead of repeating
 forever, and the secret that authorises scheduled delivery is not readable by
 everyone who connects.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: A scheduled delivery run that cannot dispatch reports failure
 

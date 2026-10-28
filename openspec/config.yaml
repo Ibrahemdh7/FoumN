@@ -26,8 +26,7 @@ context: |
   ops-console, access-security.
   Change ids: a 4-digit sequence plus a kebab slug (e.g. 0004-agent-tooling-baseline).
   Changes 0001-0003 predate OpenSpec 1.x. 0001/0002 have no specs (skip_specs).
-  0003's specs/ hold full documents, not deltas; convert them to ADDED/MODIFIED
-  deltas before running /opsx:archive on it.
+  0003's specs/ were converted to ADDED deltas (2026-10-28) and validate strictly.
 
 rules:
   proposal:

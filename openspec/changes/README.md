@@ -28,14 +28,14 @@ Since change 0004 this repo uses the official OpenSpec 1.x flow (CLI
 **Legacy changes 0001–0003** predate this flow. **0001 and 0002** have no
 `specs/` at all (tooling and presentation only) — since change 0004 each carries
 a `.openspec.yaml` with `skip_specs: true`, so `openspec validate --strict`
-passes and they archive as-is. **0003** holds full documents (`## Purpose` /
-`## Requirements`) under `specs/`, which `openspec validate --strict` rejects
-("not a delta section … ignored"). Before archiving it, rewrite each of its
-`specs/<capability>/spec.md` as a delta against the current baseline (copy
-whole requirement blocks under `## MODIFIED Requirements`, new ones under
-`## ADDED Requirements`), run `openspec validate <change-id> --strict`, then
-archive normally. Do not hand-fold and hand-move them — that bypasses the
-validator that keeps the baseline parseable.
+passes and they archive as-is. **0003**'s `specs/` were full documents; on
+2026-10-28 they were converted to deltas — every requirement is new to the
+baseline (no name collides), so each file is its `## Purpose` (the change's
+intent for that capability; the baseline keeps its own) plus
+`## ADDED Requirements`, and `openspec validate 0003-runtime-integrity --strict`
+passes. It archives normally once its open tasks close. Do not hand-fold and
+hand-move a change — that bypasses the validator that keeps the baseline
+parseable.
 
 3. **A change is archived whole.** Do not archive part of a multi-capability
    change while leaving the rest open. If a change touched
