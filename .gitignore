@@ -59,3 +59,10 @@ apps/web/public/swe-worker-*.js
 # بايثون — ذاكرة البايت كود لسكربتات المهارات (ui-ux-pro-max) تتولّد عند كل تشغيل
 __pycache__/
 *.pyc
+
+# .agents/skills — يُتتبَّع منه مرآتا supabase فقط (skills-lock.json + حارس CI). أي مجلد آخر
+# نسخة محلية قديمة من `npx skills` (Superpowers وui-ux-pro-max قبل التثبيت المسجّل) — المصدر
+# الوحيد للمهارات هو .claude/skills/ (LESSONS.md القاعدة 32)
+.agents/skills/*
+!.agents/skills/supabase/
+!.agents/skills/supabase-postgres-best-practices/
