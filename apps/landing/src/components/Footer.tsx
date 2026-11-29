@@ -13,10 +13,7 @@ export function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-[1.3fr_1fr_1fr]">
           <div>
-            <div className="flex items-center gap-2.5">
-              <Logo size={32} title={footer.wordmark} />
-              <span className="font-display text-lg font-semibold">{footer.wordmark}</span>
-            </div>
+            <Logo alt={footer.wordmark} reversed />
             <p className="mt-3 max-w-xs text-sm text-bg/70 dark:text-muted">{footer.tagline}</p>
             <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-bg/20 px-3 py-1 text-xs text-bg/80 dark:border-line dark:text-muted">
               <InlineIcon icon={footer.pilotIcon} size={14} />

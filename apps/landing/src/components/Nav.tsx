@@ -85,11 +85,7 @@ export function Nav() {
           href="#top"
           className="flex items-center gap-2.5 rounded-full font-display font-semibold text-ink"
         >
-          <Logo size={32} />
-          <span className="flex items-baseline gap-1.5">
-            <span className="text-lg">{nav.wordmarkAr}</span>
-            <span className="text-sm text-muted">{nav.wordmarkEn}</span>
-          </span>
+          <Logo alt={`${nav.wordmarkAr} ${nav.wordmarkEn}`} />
         </a>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label={common.navAria}>
